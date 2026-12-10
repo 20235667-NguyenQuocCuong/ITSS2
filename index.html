@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HUST Aha</title>
+  <meta name="description" content="Bản thử nghiệm giúp sinh viên ghi lại chỗ chưa hiểu, hỏi ẩn danh, tự kiểm tra và ôn lại.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;subset=vietnamese&amp;display=swap">
+  <link rel="stylesheet" href="styles.css?v=12">
+</head>
+<body>
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H3ZM21 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4ZM8 9h8M8 13h5"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4C10 4 4 9 4 15c0 3 2 5 5 5 6 0 11-6 11-16ZM4 21c3-6 7-9 12-12"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 10h12v10H6ZM9 10V7a3 3 0 0 1 6 0v3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><path d="M4 5h16v14H4ZM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><path d="M3 4h18v12H3ZM8 20h8M12 16v4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m3 17 14-14 4 4L7 21ZM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
+  </svg>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#/"><svg class="icon"><use href="#i-book"/></svg><span>HUST Aha</span></a>
+      <p class="tagline">Mỗi ngày, hiểu thêm một chút.</p>
+      <p class="nav-label">Không gian học tập</p>
+      <nav aria-label="Điều hướng chính">
+        <a data-nav="" href="#/"><svg class="icon"><use href="#i-book"/></svg>Sổ tay</a>
+        <a data-nav="board" href="#/board"><svg class="icon"><use href="#i-chat"/></svg>Hỏi đáp</a>
+        <a data-nav="review" href="#/review"><svg class="icon"><use href="#i-repeat"/></svg>Ôn tập<span id="due-badge" class="badge" hidden></span></a>
+        <a data-nav="progress" href="#/progress"><svg class="icon"><use href="#i-chart"/></svg>Tiến bộ</a>
+      </nav>
+      <div class="side-note">
+        <svg class="icon"><use href="#i-leaf"/></svg>
+        <b>Không cần hiểu hết ngay hôm nay.</b>
+        <small>Mỗi chỗ chưa hiểu là một bước để hiểu thêm.</small>
+      </div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <span id="crumb" class="crumb">Sổ tay</span>
+        <span class="private"><svg class="icon tiny"><use href="#i-lock"/></svg>Không gian riêng của bạn</span>
+      </header>
+      <main id="app"></main>
+      <footer class="footbar">
+        <span>Bản thử nghiệm · dữ liệu mẫu · <button class="link" data-action="reset">Đặt lại dữ liệu mẫu</button></span>
+        <span>HUST Aha · Mỗi ngày, hiểu thêm một chút.</span>
+      </footer>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/data.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
+</body>
+</html>
