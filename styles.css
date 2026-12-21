@@ -208,6 +208,11 @@ textarea { resize: vertical; }
 .post-comments { list-style: none; margin: 10px 0 0; padding: 0; }
 .post-comment { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .post-composer { margin-top: 16px; }
+.comment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.post-replies { list-style: none; margin: 4px 0 0 4px; padding: 0 0 0 16px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.post-reply { display: grid; gap: 4px; }
+.post-reply p { font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply-composer { margin-left: 20px; display: grid; gap: 8px; }
 .answer { display: grid; gap: 8px; padding: 16px 20px; }
 .answer p { color: var(--text); font-size: .92rem; }
 .answer.is-helpful { border-color: var(--brand); }

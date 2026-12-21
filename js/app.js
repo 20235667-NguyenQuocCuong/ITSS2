@@ -106,6 +106,7 @@
 
   const filters = { status: "", subject: "" };
   let boardSubject = "";
+  let replyTo = null; // id bình luận đang mở ô trả lời
   const freshDraft = () => ({ subject: draft && state.subjects.some((x) => x.id === draft.subject) ? draft.subject : (state.subjects[0] || {}).id || "", session: "", title: "", note: "", image: null, adding: !state.subjects.length, newSubject: "" });
   let draft = null;
   draft = freshDraft();
@@ -205,7 +206,8 @@
   }
 
   function viewNotebook() {
-    const count = (s) => state.entries.filter((e) => e.status === s).length;
+    // Số đếm theo trạng thái tính trong môn đang lọc, để khớp với danh sách bên dưới.
+    const count = (s) => state.entries.filter((e) => e.status === s && (!filters.subject || e.subject === filters.subject)).length;
     const shown = state.entries.filter((e) => (!filters.status || e.status === filters.status) && (!filters.subject || e.subject === filters.subject));
     const action = `<a class="btn primary" href="#/new">${icon("i-plus")}Ghi chỗ chưa hiểu</a>`;
     const title = head("Sổ tay chỗ chưa hiểu", "Chỉ bạn nhìn thấy sổ tay này.", action);
@@ -216,8 +218,12 @@
       return `<button class="card stat ${on ? "on" : ""}" data-action="filter-status" data-value="${on ? "" : s}" aria-pressed="${on}"><b>${pad(count(s))}</b><span>${STATUS[s].label}</span></button>`;
     }).join("")}</div>`;
     const chips = chipRow([["", "Tất cả"], ...subjectsInUse().map((k) => [k, subj(k)])], "filter-subject", filters.subject);
-    const note = filters.status ? `<p class="filter-note">Đang xem: <b>${STATUS[filters.status].label}</b> · <button class="link" data-action="filter-status" data-value="">Bỏ lọc</button></p>` : "";
-    const list = shown.length ? shown.map(entryCard).join("") : `<p class="empty">Không có ghi chú nào khớp bộ lọc.</p>`;
+    const viewing = [filters.subject && `môn <b>${subj(filters.subject)}</b>`, filters.status && `<b>${STATUS[filters.status].label}</b>`].filter(Boolean).join(" · ");
+    const note = viewing ? `<p class="filter-note">Đang xem: ${viewing} · <button class="link" data-action="clear-filters">Bỏ lọc</button></p>` : "";
+    const emptyMsg = filters.subject && filters.status
+      ? `Môn ${subj(filters.subject)} chưa có ghi chú nào ở trạng thái “${STATUS[filters.status].label}”.`
+      : filters.subject ? `Môn ${subj(filters.subject)} chưa có ghi chú nào.` : "Không có ghi chú nào khớp bộ lọc.";
+    const list = shown.length ? shown.map(entryCard).join("") : `<p class="empty">${emptyMsg}</p>`;
     return `${title}<div class="stack">${hero}${stats}${chips}${note}${list}</div>`;
   }
 
@@ -286,11 +292,10 @@
     if (!e) return viewMissing();
     const related = state.questions.filter((x) => x.entryId === e.id || (e.topicId && x.topicId === e.topicId));
     const others = peersOf(e) - 1;
-    const groupLink = `<a class="btn small primary" href="#/group/${groupIdFor(e)}">Xem nhóm học</a>`;
     const ask = box(others > 0 ? `${others} người cùng vướng` : "Cần hỏi thêm?",
       `${others > 0 ? "Bạn không phải người duy nhất thấy chỗ này khó. " : ""}Hỏi ẩn danh, không hiện tên hay mã sinh viên.`,
-      `<div class="form-actions">${groupLink}<a class="btn small" href="#/ask/${e.id}">${icon("i-lock", "tiny")}Hỏi ẩn danh</a></div>${related.length ? `<div class="link-list" style="margin-top:14px">${related.map((x) => `<a href="#/q/${x.id}">${qPill(x)}<span>${esc(x.title)}</span><small>${x.answers.length} trả lời</small></a>`).join("")}</div>` : ""}`);
-    const note = `<section class="card pad"><h2>Điều mình còn băn khoăn</h2><p class="body-text">${esc(e.note || "Chưa có ghi chú.")}</p>${e.image ? `<figure class="photo"><img src="${esc(e.image)}" alt="Ảnh đính kèm của ghi chú ${esc(e.title)}"><figcaption>Ảnh đính kèm${e.session ? ` · ${esc(shortSession(e.session))}` : ""}</figcaption></figure>` : ""}</section>`;
+      `<div class="form-actions"><a class="btn small primary" href="#/ask/${e.id}">${icon("i-lock", "tiny")}Hỏi ẩn danh</a></div>${related.length ? `<div class="link-list" style="margin-top:14px">${related.map((x) => `<a href="#/q/${x.id}">${qPill(x)}<span>${esc(x.title)}</span><small>${x.answers.length} trả lời</small></a>`).join("")}</div>` : ""}`);
+    const note = `<section class="card pad"><h2>Thắc mắc của bạn</h2><p class="body-text">${esc(e.note || "Chưa có ghi chú.")}</p>${e.image ? `<figure class="photo"><img src="${esc(e.image)}" alt="Ảnh đính kèm của ghi chú ${esc(e.title)}"><figcaption>Ảnh đính kèm${e.session ? ` · ${esc(shortSession(e.session))}` : ""}</figcaption></figure>` : ""}</section>`;
     return `${review ? back("#/review", "Ôn tập") : back("#/", "Sổ tay")}
       <header class="detail-head"><h1>${review ? "Kiểm tra lại: " : ""}${esc(e.title)}</h1><p>${subj(e.subject)}${e.session ? ` · ${esc(e.session)}` : ""}</p><div class="head-pills">${statusPill(e.status)}</div></header>
       ${split(note + ask, review ? checkBlock(e, true) : notesBlock(e))}`;
@@ -368,7 +373,12 @@
       const helpful = x.mine
         ? `<button class="btn small ${a.helpful ? "is-on" : ""}" data-action="helpful" data-id="${x.id}" data-value="${a.id}" aria-pressed="${a.helpful}">${a.helpful ? "✓ Đã đánh dấu hữu ích" : "Đánh dấu hữu ích"}</button>`
         : a.helpful ? `<span class="tag ok">✓ Hữu ích với người hỏi</span>` : "";
-      return `<li class="answer post-comment"><small><b>${a.mine ? "Bạn" : esc(a.who)}</b> · Ẩn danh</small><p>${esc(answerText)}</p>${helpful}</li>`;
+      const replies = (a.replies || []).map((r) => `<li class="post-reply"><small><b>${r.mine ? "Bạn" : esc(r.who)}</b> · Ẩn danh · ${timeAgo(r.at)}</small><p>${esc(r.text)}</p></li>`).join("");
+      const replyForm = replyTo === a.id
+        ? `<form class="form reply-composer" data-form="reply" data-id="${x.id}" data-answer="${a.id}"><textarea name="text" rows="2" maxlength="400" required placeholder="Trả lời ${a.mine ? "bình luận của bạn" : esc(a.who)}…" aria-label="Nội dung trả lời"></textarea><div class="form-actions"><button class="btn small primary">Gửi trả lời</button><button type="button" class="btn small ghost" data-action="reply" data-value="${a.id}">Hủy</button></div></form>`
+        : "";
+      const actions = `<div class="comment-actions">${helpful}<button class="btn small ghost" data-action="reply" data-value="${a.id}" aria-expanded="${replyTo === a.id}">Trả lời${a.replies?.length ? ` (${a.replies.length})` : ""}</button></div>`;
+      return `<li class="answer post-comment"><small><b>${a.mine ? "Bạn" : esc(a.who)}</b> · Ẩn danh</small><p>${esc(answerText)}</p>${actions}${replies ? `<ul class="post-replies" role="list">${replies}</ul>` : ""}${replyForm}</li>`;
     }).join("");
     const groupId = x.topicId || (entry && groupIdFor(entry));
     const groupLink = groupId && groupById(groupId)
@@ -535,6 +545,7 @@
     const { action, id, value } = el.dataset;
     if (action === "filter-status") { filters.status = value; render(false); }
     if (action === "filter-subject") { filters.subject = value; render(false); }
+    if (action === "clear-filters") { Object.assign(filters, { status: "", subject: "" }); render(false); }
     if (action === "pick-subject") { if (draft.subject !== value) draft.session = ""; draft.subject = value; render(false); }
     if (action === "add-subject-open") { draft.adding = true; render(false); focusNewSubject(); }
     if (action === "add-subject-cancel") { draft.adding = false; draft.newSubject = ""; render(false); }
@@ -571,6 +582,11 @@
       a.helpful = !a.helpful;
       save();
       render(false);
+    }
+    if (action === "reply") {
+      replyTo = replyTo === value ? null : value;
+      render(false);
+      if (replyTo) app.querySelector(`[data-answer="${replyTo}"] textarea`)?.focus();
     }
     if (action === "reopen") {
       const e = entryById(id);
@@ -724,6 +740,15 @@
       save();
       render(false);
       toast("Đã gửi trả lời ẩn danh.");
+    },
+    reply(data, id, submitter, form) {
+      const a = questionById(id)?.answers.find((y) => y.id === form.dataset.answer);
+      if (!a) return;
+      (a.replies ??= []).push({ id: `r${state.seq++}`, text: data.get("text").trim(), mine: true, at: new Date().toISOString() });
+      replyTo = null;
+      save();
+      render(false);
+      toast("Đã gửi trả lời ẩn danh.");
     }
   };
 
@@ -733,7 +758,7 @@
     event.preventDefault();
     const data = new FormData(form);
     if (data.has("title") && !data.get("title").trim()) return toast("Hãy nhập nội dung.");
-    if (form.dataset.form === "answer" && !data.get("text").trim()) return toast("Hãy nhập nội dung.");
+    if ((form.dataset.form === "answer" || form.dataset.form === "reply") && !data.get("text").trim()) return toast("Hãy nhập nội dung.");
     handlers[form.dataset.form](data, form.dataset.id, event.submitter, form);
   });
 
