@@ -16,12 +16,12 @@ const Q_STATUS = {
 const SUBJECTS = {
   net: "Lập trình mạng", ml: "Học máy", web: "Phát triển Web", sec: "An ninh mạng",
   circuit: "Mạch điện", signal: "Tín hiệu và hệ thống",
-  mech: "Sức bền vật liệu", draw: "Vẽ kỹ thuật"
+  mech: "Sức bền vật liệu", draw: "Vẽ kỹ thuật", soft: "Kỹ năng mềm"
 };
 
 const SUBJECT_ICON = {
   net: "i-swap", ml: "i-wave", web: "i-code", sec: "i-shield",
-  circuit: "i-bolt", signal: "i-pulse", mech: "i-gear", draw: "i-ruler"
+  circuit: "i-bolt", signal: "i-pulse", mech: "i-gear", draw: "i-ruler", soft: "i-leaf"
 };
 
 const SESSIONS = {
@@ -32,7 +32,8 @@ const SESSIONS = {
   circuit: ["Buổi 3 · Định luật Kirchhoff", "Buổi 4 · Mạch xoay chiều"],
   signal: ["Buổi 2 · Biến đổi Fourier"],
   mech: ["Buổi 3 · Ứng suất và biến dạng"],
-  draw: ["Buổi 2 · Hình chiếu vuông góc"]
+  draw: ["Buổi 2 · Hình chiếu vuông góc"],
+  soft: ["Buổi 1 · Mục tiêu SMART"]
 };
 
 const ALIASES = ["Bạn Cú", "Bạn Mèo", "Bạn Sóc"];
@@ -77,7 +78,10 @@ const TOPICS = [
     peerAnswer: "Bạn chọn chiều dòng điện tùy ý trước, nếu ra số âm thì chỉ là chiều thật ngược lại thôi." },
   { id: "mech-stress", subject: "mech", name: "Ứng suất và biến dạng", match: ["ung suat", "bien dang", "stress"], peers: 6,
     keys: ["Ứng suất = lực / diện tích.", "Biến dạng = độ dãn / chiều dài ban đầu.", "Trong miền đàn hồi, ứng suất tỉ lệ với biến dạng."],
-    peerAnswer: "Bạn thử vẽ biểu đồ ứng suất – biến dạng của thép rồi đánh dấu giới hạn đàn hồi." }
+    peerAnswer: "Bạn thử vẽ biểu đồ ứng suất – biến dạng của thép rồi đánh dấu giới hạn đàn hồi." },
+  { id: "soft-smart", subject: "soft", name: "Mục tiêu SMART", match: ["smart"], peers: 9,
+    keys: ["S – Cụ thể: nói rõ muốn đạt điều gì.", "M – Đo lường được: có con số để biết đã đạt chưa.", "A – Khả thi: sức mình làm được.", "R – Liên quan: phục vụ mục tiêu lớn hơn của mình.", "T – Có thời hạn: đặt mốc thời gian hoàn thành."],
+    peerAnswer: "SMART là 5 tiêu chí để viết mục tiêu: Cụ thể, Đo lường được, Khả thi, Liên quan, Có thời hạn. Ví dụ: thay vì “học tiếng Nhật tốt hơn”, hãy viết “đạt N3 trong tháng 12 năm nay, mỗi ngày học 30 phút”." }
 ];
 
 // Câu hỏi mẫu trên Hỏi đáp. mine: câu do chính người dùng hỏi; helpful: người hỏi đánh dấu "Đánh dấu hữu ích".

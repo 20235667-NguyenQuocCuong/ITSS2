@@ -342,3 +342,65 @@ textarea { resize: vertical; }
   .due-banner .btn { grid-column: 1 / -1; justify-self: start; }
 }
 .who .anon { margin-left: 4px; }
+
+/* ---------- Trả lời bình luận ---------- */
+.post-replies { list-style: none; margin: 10px 0 0 4px; padding: 0 0 0 16px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.post-reply { display: grid; gap: 4px; }
+.post-reply p { font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply-composer { margin: 10px 0 0 20px; display: grid; gap: 8px; }
+.bridge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; }
+.bridge > div { display: grid; gap: 4px; flex: 1 1 300px; }
+
+/* ---------- Kiểm tra: viết lại → đối chiếu → tự đánh giá ---------- */
+.stepper { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; margin: 0 0 18px; padding: 0; color: var(--muted); font-size: .86rem; font-weight: 600; }
+.stepper li { display: flex; align-items: center; gap: 8px; }
+.stepper span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f1f2ec; font-size: .78rem; }
+.stepper .is-on { color: var(--ink); }
+.stepper .is-on span { background: var(--brand); color: #fff; }
+.stepper .is-done span { background: var(--soft-2); color: var(--brand-dark); }
+.check textarea { min-height: 130px; }
+.check .form-actions.row { flex-direction: row; align-items: center; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+.compare-grid blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.compare-grid .keys { margin-top: 0; }
+.verdicts { display: grid; gap: 10px; }
+.verdict { display: grid; gap: 2px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.verdict b { font-size: .98rem; }
+.verdict small { font-size: .84rem; }
+.verdict.ok { border-color: var(--bar); }
+.verdict.ok:hover { border-color: var(--brand); background: var(--soft); }
+.verdict.review:hover { border-color: var(--info-ink); background: var(--info); }
+.verdict.ask:hover { border-color: var(--warn-ink); background: var(--warn); }
+.reread { display: grid; gap: 8px; }
+.reread blockquote { display: grid; gap: 4px; margin: 0; padding: 10px 14px; border-left: 3px solid var(--bar); border-radius: 0 10px 10px 0; background: var(--input); color: var(--text); font-size: .9rem; }
+.result { justify-items: start; }
+.result-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 1.5rem; font-weight: 700; }
+.result h2 { font-size: 1.35rem; }
+.meter-line { display: grid; gap: 8px; width: 100%; margin: 6px 0; }
+.meter-line b { color: var(--ink); font-size: .95rem; }
+.meter { height: 10px; border-radius: 999px; background: #eef0e8; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width .4s; }
+.meter.big { height: 14px; }
+.steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--text); font-size: .9rem; }
+
+/* ---------- Tiến bộ ---------- */
+.progress-hero { display: grid; gap: 10px; }
+.progress-hero h2 { font-size: 1.4rem; }
+.progress-hero h2 b { color: var(--brand-dark); }
+.journey { display: grid; gap: 12px; text-decoration: none; }
+.journey:hover { border-color: var(--bar); }
+.journey .row-between > span:first-child { display: grid; }
+.journey .row-between b { color: var(--ink); }
+.journey blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--bar); color: var(--text); font-size: .88rem; }
+.trail { display: flex; flex-wrap: wrap; gap: 6px 0; list-style: none; margin: 0; padding: 0; }
+.trail li { display: grid; padding: 6px 12px; border-radius: 10px; background: #f4f5ef; font-size: .8rem; }
+.trail li + li { margin-left: 22px; position: relative; }
+.trail li + li::before { content: "→"; position: absolute; left: -17px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.trail span { color: var(--ink); font-weight: 600; }
+.trail small { font-size: .72rem; }
+.trail .pass { background: var(--soft); }
+.trail .pass span { color: var(--brand-dark); }
+.trail .retry { background: var(--info); }
+.trail .ask { background: var(--warn); }
+@media (max-width: 720px) { .compare-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .verdict, .meter i { transition: none; } }
