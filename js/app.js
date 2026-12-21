@@ -7,6 +7,7 @@
   const SAMPLE_REPLY = "Bạn thử chọn một bước mình chưa hiểu rõ, rồi áp dụng bước đó vào một ví dụ đơn giản. Nếu vẫn vướng, bạn có thể ghi lại bước đó để hỏi cụ thể hơn.";
   const PREVIOUS_SAMPLE_REPLY = "Mình cũng từng vướng kiểu này. Bạn thử chia nhỏ phần đó và làm một ví dụ đơn giản trước.";
   const MIN_WRITE = 10;
+  const OK_DAYS = 7; // Đã hiểu rõ: nhắc lại sau 7 ngày, lần sau giãn gấp đôi
   const memory = {};
 
   const storage = {
@@ -114,8 +115,8 @@
   let boardSubject = "";
   let askDraft = null;
   let replyTo = null; // id bình luận đang mở ô trả lời
-  // Kiểm tra một mục: write (viết lại) → compare (đối chiếu, tự đánh giá) → reread (đọc lại) hoặc done (đã hiểu rõ).
-  const checkUI = { id: null, step: "write", text: "", rounds: 0 };
+  // Ôn một mục: write (tự viết lại) → compare (đối chiếu với ý chính, bấm 1 trong 3 nút).
+  const checkUI = { id: null, step: "write", text: "" };
   const freshDraft = () => ({ subject: draft && state.subjects.some((x) => x.id === draft.subject) ? draft.subject : (state.subjects[0] || {}).id || "", session: "", title: "", note: "", image: null, adding: !state.subjects.length, newSubject: "" });
   let draft = null;
   draft = freshDraft();
@@ -138,12 +139,11 @@
   const logEvent = (type, entryId) => state.events.push({ type, at: new Date().toISOString(), entryId });
   const statusPill = (status) => `<span class="pill ${status}">${STATUS[status].label}</span>`;
   const qPill = (x) => { const s = qStatus(x); return `<span class="pill q-${s}">${Q_STATUS[s].label}</span>`; };
-  const isDue = (e) => e.status === "done" && e.dueAt && new Date(e.dueAt).getTime() < startOfDay(Date.now()) + DAY;
-  // Cần kiểm tra: mục đang tìm hiểu (đã đọc, đã hỏi nhưng chưa tự giải thích được) và mục đã hiểu đến hạn ôn lại.
-  const checkList = () => state.entries.filter((e) => e.status === "doing" || isDue(e))
-    .sort((a, b) => (b.status === "doing") - (a.status === "doing") || (a.dueAt || "").localeCompare(b.dueAt || ""));
-  const laterEntries = () => state.entries.filter((e) => e.status === "done" && e.dueAt && !isDue(e)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const doneCount = () => state.entries.filter((e) => e.status === "done").length;
+  const isDue = (e) => e.dueAt && new Date(e.dueAt).getTime() < startOfDay(Date.now()) + DAY;
+  // Cần ôn hôm nay: mục đã đến ngày nhắc lại, và mục đang tìm hiểu chưa có lịch (vừa hỏi, vừa đọc câu trả lời).
+  const checkList = () => state.entries.filter((e) => e.status !== "todo" && (e.dueAt ? isDue(e) : e.status === "doing"))
+    .sort((a, b) => (a.dueAt || "").localeCompare(b.dueAt || ""));
+  const laterEntries = () => state.entries.filter((e) => e.status !== "todo" && e.dueAt && !isDue(e)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   // Tên môn: ưu tiên môn người dùng tự thêm, sau đó đến danh sách môn có sẵn.
   const subj = (id) => esc((state.subjects.find((x) => x.id === id) || {}).name || SUBJECTS[id] || "Môn khác");
   const allSubjects = () => [...new Set([...state.subjects.map((x) => x.id), ...Object.keys(SUBJECTS)])];
@@ -255,7 +255,7 @@
   function dueBanner() {
     const list = checkList();
     if (!list.length) return "";
-    return `<a class="due-banner" href="#/review">${icon("i-repeat")}<span><b>${list.length} mục cần kiểm tra</b><small>${list.slice(0, 2).map((e) => esc(e.title)).join(" · ")}${list.length > 2 ? " …" : ""}</small></span><span class="btn small primary">Ôn tập</span></a>`;
+    return `<a class="due-banner" href="#/review">${icon("i-repeat")}<span><b>${list.length} mục cần ôn hôm nay</b><small>${list.slice(0, 2).map((e) => esc(e.title)).join(" · ")}${list.length > 2 ? " …" : ""}</small></span><span class="btn small primary">Ôn tập</span></a>`;
   }
 
   function viewNotebook() {
@@ -313,9 +313,9 @@
     const done = e.status === "done";
     const notes = notesOf(e);
     const list = notes.length ? `<div class="my-notes">${notes.map((n) => `<blockquote>${esc(n.text)}<small>${ddmm(n.at)}</small></blockquote>`).join("")}</div>` : "";
-    const check = done
-      ? `<div class="next-check"><span>Kiểm tra lại: <b>${e.dueAt ? dueLabel(e.dueAt) : "chưa đặt lịch"}</b></span><a class="btn small" href="#/review/${e.id}">Kiểm tra lại ngay</a></div>`
-      : `<div class="next-check"><span>Đã tìm hiểu xong? Tự viết lại bằng lời của bạn để biết mình hiểu đến đâu.</span><a class="btn small primary" href="#/review/${e.id}">${icon("i-repeat", "tiny")}Tự kiểm tra</a></div>`;
+    const check = e.dueAt
+      ? `<div class="next-check"><span>Nhắc ôn lại: <b>${dueLabel(e.dueAt)}</b></span><a class="btn small" href="#/review/${e.id}">Ôn ngay</a></div>`
+      : `<div class="next-check"><span>Đã tìm hiểu xong? Tự viết lại bằng lời của bạn để biết mình hiểu đến đâu.</span><a class="btn small primary" href="#/review/${e.id}">${icon("i-repeat", "tiny")}Ôn ngay</a></div>`;
     return `<form class="card pad check form ${done ? "is-done" : ""}" data-form="note" data-id="${e.id}">
       <div><h2>Ghi chú cho chỗ chưa hiểu</h2>${done ? `<span class="tag ok done-tag">✓ Đã hiểu rõ</span>` : ""}
       <p>${done ? "Bạn đã tự giải thích được chỗ này. Có thể ghi thêm khi hiểu sâu hơn." : "Ghi lại những gì bạn tìm hiểu được: lời giải thích, ví dụ, nguồn tham khảo."}</p></div>
@@ -446,8 +446,8 @@
     // Người hỏi đọc xong câu trả lời → chuyển sang tự kiểm tra xem đã hiểu thật chưa.
     const bridge = x.mine && entry && x.answers.length
       ? entry.status === "done"
-        ? `<section class="card pad soft-card bridge"><div><h2>✓ Bạn đã hiểu rõ “${esc(entry.title)}”</h2><p>Kiểm tra lại: ${entry.dueAt ? dueLabel(entry.dueAt) : "chưa đặt lịch"}.</p></div><a class="btn small" href="#/progress">Xem tiến bộ</a></section>`
-        : `<section class="card pad soft-card bridge"><div><h2>Đọc xong rồi? Thử tự viết lại.</h2><p>Viết lại bằng lời của bạn rồi đối chiếu với ý chính, để biết mình đã hiểu thật chưa.</p></div><a class="btn primary" href="#/review/${entry.id}">${icon("i-repeat", "tiny")}Tự kiểm tra</a></section>`
+        ? `<section class="card pad soft-card bridge"><div><h2>✓ Bạn đã hiểu rõ “${esc(entry.title)}”</h2><p>Nhắc ôn lại: ${entry.dueAt ? dueLabel(entry.dueAt) : "chưa đặt lịch"}.</p></div><a class="btn small" href="#/progress">Xem tiến bộ</a></section>`
+        : `<section class="card pad soft-card bridge"><div><h2>Đọc xong rồi? Thử tự viết lại.</h2><p>Viết lại bằng lời của bạn rồi đối chiếu với ý chính, để biết mình đã hiểu thật chưa.</p></div><a class="btn primary" href="#/review/${entry.id}">${icon("i-repeat", "tiny")}Ôn ngay</a></section>`
       : "";
     return `<div class="post-thread">
       ${back("#/board", "Hỏi đáp")}
@@ -477,131 +477,75 @@
 
   /* ---------- Ôn tập ---------- */
 
+  const remindLabel = (e) => (e.dueAt ? dueLabel(e.dueAt) : "Hôm nay");
+
   function viewReview() {
     const list = checkList();
     const card = (e) => `<article class="card pad review-card">
-      <div class="q-meta">${e.status === "done" ? `<span class="pill todo">Đến hạn ôn lại</span>` : statusPill(e.status)}<small>${where(e)}</small></div>
+      <div class="q-meta">${statusPill(e.status)}<small>${where(e)}</small></div>
       <h3>${esc(e.title)}</h3>
       ${e.lastCheck && e.lastCheck.text ? `<p class="clamp">Lần trước bạn viết: “${esc(e.lastCheck.text)}”</p>` : ""}
-      <div class="form-actions"><a class="btn small primary" href="#/review/${e.id}">Kiểm tra</a></div></article>`;
-    const main = `${secHead(`Cần kiểm tra${list.length ? ` (${list.length})` : ""}`, "Những chỗ bạn đã tìm hiểu nhưng chưa chắc đã hiểu, và những chỗ đến hạn ôn lại.")}
-      ${list.length ? list.map(card).join("") : `<section class="card pad"><p>Không có mục nào cần kiểm tra. Khi bạn đọc câu trả lời hoặc ghi chú cho một chỗ chưa hiểu, nó sẽ xuất hiện ở đây.</p></section>`}`;
-    const how = box("Kiểm tra gồm 3 bước", "", `<ol class="steps">
-      <li><b>Viết lại</b> bằng lời của bạn, không mở tài liệu.</li>
-      <li><b>Đối chiếu</b> với ý chính và câu trả lời của các bạn.</li>
-      <li><b>Tự đánh giá:</b> Đã hiểu rõ, Cần xem lại, hoặc Hỏi thêm.</li></ol>`);
+      <div class="form-actions"><a class="btn small primary" href="#/review/${e.id}">Ôn ngay</a></div></article>`;
+    const main = `${secHead(`Cần ôn hôm nay${list.length ? ` (${list.length})` : ""}`, "")}
+      ${list.length ? list.map(card).join("") : `<section class="card pad"><p>Hôm nay không có gì cần ôn.</p></section>`}`;
     const later = laterEntries();
-    const schedule = later.length ? `<section class="card pad"><h2>Đã hiểu · hẹn kiểm tra lại</h2><p>Kiểm tra lại sau 3 ngày, rồi giãn dần để không quên trước kỳ thi.</p><div class="rows">${later.map((e) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${where(e)}</small></span><span class="when">${dueLabel(e.dueAt)}</span></a>`).join("")}</div></section>` : "";
-    return `${head("Ôn tập", "Kiểm tra xem bạn đã hiểu thật chưa, bằng cách tự viết lại.")}${split(main, how + schedule)}`;
+    const side = `<section class="card pad"><h2>Sắp nhắc lại</h2>${later.length
+      ? `<div class="rows">${later.map((e) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${STATUS[e.status].label}</small></span><span class="when">${dueLabel(e.dueAt)}</span></a>`).join("")}</div>`
+      : `<p>Chưa có mục nào.</p>`}</section>`;
+    return `${head("Ôn tập", "Tự viết lại bằng lời của bạn, rồi đối chiếu với ý chính.")}${split(main, side)}`;
   }
 
   function viewCheck(id) {
     const e = entryById(id);
     if (!e) return viewMissing();
-    if (checkUI.id !== id) Object.assign(checkUI, { id, step: "write", text: "", rounds: 0 });
+    if (checkUI.id !== id) Object.assign(checkUI, { id, step: "write", text: "" });
     const question = `${esc(e.title)} là gì, vì sao lại như vậy?`;
-    const keys = keyPointsOf(e);
-    const keyList = keys ? `<div class="keys"><p class="small-label">${keys.from}</p><ul>${keys.items.map((k) => `<li>${esc(k)}</li>`).join("")}</ul></div>`
-      : `<p class="hint">Chưa có ý chính để đối chiếu. Hãy so với những gì bạn đã đọc và tự đánh giá thật lòng nhé.</p>`;
-    const steps = ["Viết lại", "Đối chiếu", "Tự đánh giá"];
-    const at = { write: 0, compare: 1, reread: 1, done: 2 }[checkUI.step];
-    const stepper = `<ol class="stepper">${steps.map((s, i) => `<li class="${i < at || checkUI.step === "done" ? "is-done" : i === at ? "is-on" : ""}"><span>${i + 1}</span>${s}</li>`).join("")}</ol>`;
     let main;
-    let side;
-
     if (checkUI.step === "write") {
       main = `<form class="card pad form check" data-form="check" data-id="${e.id}">
-        <div><p class="small-label">${checkUI.rounds ? "Viết lại sau khi đọc" : "Không mở tài liệu"}</p><h2>${question}</h2>
-        <p>Viết vài câu ngắn, đúng như bạn đang hiểu. Không cần hay, không cần đủ.</p></div>
+        <div><h2>${question}</h2><p>Không mở tài liệu. Viết vài câu đúng như bạn đang hiểu.</p></div>
         <label class="sr-only" for="check-text">Lời giải thích của bạn</label>
         <textarea id="check-text" name="text" rows="5" maxlength="600" required placeholder="Theo mình hiểu thì…"></textarea>
-        <div class="form-actions"><button class="btn primary">Viết xong, xem ý chính</button></div></form>`;
-      side = owlCard("Viết ra mới biết mình nhớ đến đâu.", "Đọc thì thấy hiểu, nhưng tự viết lại mới biết mình còn quên chỗ nào.");
-    } else if (checkUI.step === "compare") {
+        <div class="form-actions"><button class="btn primary">Xem ý chính</button></div></form>`;
+    } else {
+      const keys = keyPointsOf(e);
+      const keyList = keys ? `<div class="keys"><p class="small-label">${keys.from}</p><ul>${keys.items.map((k) => `<li>${esc(k)}</li>`).join("")}</ul></div>`
+        : `<p class="hint">Chưa có ý chính để đối chiếu. Hãy so với những gì bạn đã đọc.</p>`;
       main = `<section class="card pad check">
         <h2>${question}</h2>
         <div class="compare-grid"><div><p class="small-label">Bạn viết</p><blockquote>${esc(checkUI.text)}</blockquote></div><div>${keyList}</div></div>
-        <p class="small-label">So với ý chính, bạn thấy mình hiểu đến đâu?</p>
-        <div class="verdicts">
-          <button class="verdict ok" data-action="verdict" data-id="${e.id}" data-value="ok"><b>✓ Đã hiểu rõ</b><small>Viết được đủ ý chính. Hẹn kiểm tra lại sau vài ngày.</small></button>
-          <button class="verdict review" data-action="verdict" data-id="${e.id}" data-value="review"><b>↺ Cần xem lại</b><small>Còn quên vài ý. Đọc lại những chỗ đó rồi viết lại.</small></button>
-          <button class="verdict ask" data-action="verdict" data-id="${e.id}" data-value="ask"><b>? Hỏi thêm</b><small>Vẫn còn thắc mắc. Hỏi ẩn danh để các bạn giải thích thêm.</small></button>
-        </div></section>`;
-      side = owlCard("Tự đánh giá thật lòng.", "Không ai chấm điểm bạn. Chọn đúng mức độ hiểu giúp bạn biết cần ôn tiếp chỗ nào.");
-    } else if (checkUI.step === "reread") {
-      const answers = answersFor(e).items;
-      const notes = notesOf(e);
-      main = `<section class="card pad check">
-        <p class="small-label">Đọc lại những chỗ bạn quên</p><h2>${esc(e.title)}</h2>
-        <div class="compare-grid"><div><p class="small-label">Lần này bạn viết</p><blockquote>${esc(checkUI.text)}</blockquote></div><div>${keyList}</div></div>
-        ${answers.length ? `<p class="small-label">Câu trả lời của các bạn</p><div class="reread">${answers.map((a) => `<blockquote><b>${esc(a.who)}:</b> ${esc(a.text)}${a.source ? `<small>Nguồn / ví dụ: ${esc(a.source)}</small>` : ""}</blockquote>`).join("")}</div>` : ""}
-        ${notes.length ? `<p class="small-label">Ghi chú của bạn</p><div class="my-notes">${notes.map((n) => `<blockquote>${esc(n.text)}<small>${ddmm(n.at)}</small></blockquote>`).join("")}</div>` : ""}
-        <div class="form-actions row"><button class="btn primary" data-action="check-rewrite">Đọc xong, viết lại</button><button class="btn ghost" data-action="verdict" data-id="${e.id}" data-value="ask">Vẫn thắc mắc? Hỏi thêm</button></div></section>`;
-      side = owlCard("Quên là bình thường.", "Mỗi lần đọc lại rồi tự viết lại, bạn nhớ lâu hơn một chút.");
-    } else {
-      const total = state.entries.length;
-      const done = doneCount();
-      const next = checkList()[0];
-      main = `<section class="card pad check result">
-        <span class="result-mark" aria-hidden="true">✓</span>
-        <h2>“${esc(e.title)}” đã sáng tỏ!</h2>
-        <p>Bạn đã tự giải thích được bằng lời của mình${checkUI.rounds ? ` sau ${checkUI.rounds + 1} lần viết` : ""}.</p>
-        <div class="meter-line"><b>Đã hiểu ${done}/${total} chỗ chưa hiểu</b><div class="meter"><i style="width:${total ? Math.round((done / total) * 100) : 0}%"></i></div></div>
-        <p>Hẹn kiểm tra lại: <b>${dueLabel(e.dueAt)}</b>, để không quên trước kỳ thi.</p>
-        <div class="form-actions row"><a class="btn primary" href="#/progress">${icon("i-chart", "tiny")}Xem tiến bộ</a>${next ? `<a class="btn" href="#/review/${next.id}">Kiểm tra mục tiếp theo</a>` : `<a class="btn" href="#/review">Về Ôn tập</a>`}</div></section>`;
-      side = owlCard("Từng chút một.", "Mỗi chỗ bạn tự giải thích được là một bước tiến thật sự.");
+        <div class="verdict-row">
+          <button class="btn small primary" data-action="verdict" data-id="${e.id}" data-value="ok">✓ Đã hiểu rõ</button>
+          <button class="btn small" data-action="verdict" data-id="${e.id}" data-value="review">↺ Cần xem lại</button>
+          <button class="btn small ghost" data-action="verdict" data-id="${e.id}" data-value="ask">? Hỏi thêm</button>
+        </div>
+        <small>Đã hiểu rõ: nhắc lại sau ${OK_DAYS} ngày · Cần xem lại: nhắc lại ngày mai · Hỏi thêm: đặt câu hỏi ẩn danh</small></section>`;
     }
-    return `${back("#/review", "Ôn tập")}${head(`Kiểm tra: ${esc(e.title)}`, where(e))}${stepper}${split(main, side)}`;
+    return `${back("#/review", "Ôn tập")}${head(`Ôn: ${esc(e.title)}`, where(e))}${main}`;
   }
 
   /* ---------- Tiến bộ ---------- */
 
-  const STEP_LABEL = { pass: "✓ Đã hiểu rõ", retry: "↺ Cần xem lại", ask: "? Hỏi thêm" };
-
-  // Hành trình của một chỗ chưa hiểu: ghi lại → hỏi → các lần tự kiểm tra.
-  function journeyOf(e) {
-    const steps = [{ label: "Ghi lại", at: e.createdAt, cls: "" }];
-    state.questions.filter((x) => x.entryId === e.id).forEach((x) => steps.push({ label: "Hỏi ẩn danh", at: x.at, cls: "" }));
-    state.events.filter((ev) => ev.entryId === e.id).forEach((ev) => steps.push({ label: STEP_LABEL[ev.type] || ev.type, at: ev.at, cls: ev.type }));
-    return steps.filter((s) => s.at).sort((a, b) => a.at.localeCompare(b.at));
-  }
-
   function viewProgress() {
     const total = state.entries.length;
-    const done = doneCount();
-    const totalPass = state.events.filter((ev) => ev.type === "pass").length;
-    const totalRetry = state.events.filter((ev) => ev.type === "retry").length;
+    const done = state.entries.filter((e) => e.status === "done");
+    const doing = state.entries.filter((e) => e.status === "doing");
+    const todo = state.entries.filter((e) => e.status === "todo");
+    const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+    const since = weekStart(Date.now());
+    const thisWeek = new Set(state.events.filter((ev) => ev.type === "pass" && new Date(ev.at).getTime() >= since).map((ev) => ev.entryId)).size;
     const hero = `<section class="card pad progress-hero">
-      <p class="small-label">Chỉ so với chính bạn</p>
-      <h2>Đã sáng tỏ <b>${done}/${total}</b> chỗ chưa hiểu</h2>
-      <div class="meter big"><i style="width:${total ? Math.round((done / total) * 100) : 0}%"></i></div>
-      <small>${totalPass} lần tự giải thích được · ${totalRetry} lần đọc lại để hiểu thêm</small></section>`;
-    const lastAt = (e) => { const s = journeyOf(e); return s[s.length - 1].at; };
-    const active = state.entries.filter((e) => e.status !== "todo").sort((a, b) => lastAt(b).localeCompare(lastAt(a)));
-    const journeys = active.map((e) => {
-      const steps = journeyOf(e).slice(-5);
-      return `<a class="card pad journey" href="#/entry/${e.id}">
-        <div class="row-between"><span><b>${esc(e.title)}</b><small>${where(e)}</small></span>${statusPill(e.status)}</div>
-        <ol class="trail">${steps.map((s) => `<li class="${s.cls}"><span>${s.label}</span><small>${ddmm(s.at)}</small></li>`).join("")}</ol>
-        ${e.status === "done" && e.lastCheck && e.lastCheck.ok && e.lastCheck.text ? `<blockquote>“${esc(e.lastCheck.text)}”</blockquote>` : ""}</a>`;
-    }).join("");
-    const main = `${hero}${secHead("Hành trình từng chỗ", "Từ lúc ghi lại, hỏi, đến khi tự giải thích được.")}
-      ${journeys || `<p class="empty small">Khi bạn hỏi hoặc tự kiểm tra một chỗ chưa hiểu, hành trình sẽ hiện ở đây.</p>`}`;
-
-    const start = weekStart(Date.now());
-    const weeks = [3, 2, 1, 0].map((offset) => {
-      const from = start - offset * 7 * DAY;
-      const events = state.events.filter((ev) => { const t = new Date(ev.at).getTime(); return t >= from && t < from + 7 * DAY; });
-      return { label: offset === 0 ? "Tuần này" : `${offset} tuần trước`, pass: events.filter((ev) => ev.type === "pass").length, current: offset === 0 };
-    });
-    const max = Math.max(...weeks.map((w) => w.pass), 1);
-    const chart = `<section class="card pad"><h2>Mỗi tuần</h2><p>Số lần tự giải thích được.</p><div class="bars" role="img" aria-label="Số lần tự giải thích được mỗi tuần: ${weeks.map((w) => `${w.label} ${w.pass}`).join(", ")}">${weeks.map((w) => `<div class="bar-col"><b>${w.pass}</b><div class="bar-track"><i class="${w.current ? "current" : ""}" style="height:${(w.pass / max) * 100}%"></i></div><small>${w.label}</small></div>`).join("")}</div></section>`;
-    const list = checkList();
-    const todo = state.entries.filter((e) => e.status === "todo").length;
-    const next = `<section class="card pad next-card"><h2>Tiếp theo nên làm gì?</h2>
-      ${list.length ? `<p><b>${list.length} mục cần kiểm tra</b></p><div class="form-actions"><a class="btn small primary" href="#/review/${list[0].id}">Kiểm tra “${esc(list[0].title)}”</a></div>` : `<p>Không có mục nào cần kiểm tra.</p>`}
-      ${todo ? `<div class="form-actions"><button class="btn small" data-action="goto-todo">Còn ${todo} mục chưa hiểu · Mở sổ tay</button></div>` : ""}</section>`;
-    return `${head("Tiến bộ của bạn", "Không điểm số, không bảng xếp hạng.")}${split(main, next + chart)}`;
+      <h2>Bạn đã hiểu <b>${done.length}/${total}</b> chỗ chưa hiểu</h2>
+      <div class="meter stacked" role="img" aria-label="${done.length} đã hiểu, ${doing.length} đang tìm hiểu, ${todo.length} chưa hiểu"><i class="done" style="width:${pct(done.length)}%"></i><i class="doing" style="width:${pct(doing.length)}%"></i></div>
+      <div class="legend-row"><span><i class="done"></i>Đã hiểu ${done.length}</span><span><i class="doing"></i>Đang tìm hiểu ${doing.length}</span><span><i></i>Chưa hiểu ${todo.length}</span></div>
+      ${thisWeek ? `<p>Tuần này bạn hiểu thêm <b>${thisWeek}</b> chỗ.</p>` : ""}</section>`;
+    const row = (e, right) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${where(e)}</small></span><span class="when">${right}</span></a>`;
+    const doneList = `<section class="card pad"><h2>✓ Đã hiểu (${done.length})</h2>${done.length
+      ? `<div class="rows">${done.map((e) => row(e, `Nhắc lại: ${remindLabel(e)}`)).join("")}</div>` : `<p>Chưa có mục nào.</p>`}</section>`;
+    const notDone = [...doing, ...todo];
+    const doingList = `<section class="card pad"><h2>Cần ôn thêm (${notDone.length})</h2>${notDone.length
+      ? `<div class="rows">${notDone.map((e) => row(e, e.status === "todo" ? "Chưa tìm hiểu" : `Nhắc lại: ${remindLabel(e)}`)).join("")}</div>` : `<p>Không còn mục nào. Tuyệt vời!</p>`}</section>`;
+    return `${head("Tiến bộ của bạn", "Chỉ so với chính bạn.")}${hero}<div class="two-col">${doneList}${doingList}</div>`;
   }
 
   function viewMissing() {
@@ -625,7 +569,7 @@
       n.classList.toggle("active", active);
       if (active) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
     });
-    const crumbs = { "": "Sổ tay", new: "Sổ tay / Ghi chỗ chưa hiểu", entry: "Sổ tay / Ghi chú", ask: "Hỏi đáp / Hỏi ẩn danh", board: "Hỏi đáp", q: "Hỏi đáp / Câu hỏi", group: "Hỏi đáp / Nhóm học theo chủ đề", review: a ? "Ôn tập / Kiểm tra" : "Ôn tập", progress: "Tiến bộ" };
+    const crumbs = { "": "Sổ tay", new: "Sổ tay / Ghi chỗ chưa hiểu", entry: "Sổ tay / Ghi chú", ask: "Hỏi đáp / Hỏi ẩn danh", board: "Hỏi đáp", q: "Hỏi đáp / Câu hỏi", group: "Hỏi đáp / Nhóm học theo chủ đề", review: a ? "Ôn tập / Ôn" : "Ôn tập", progress: "Tiến bộ" };
     document.getElementById("crumb").textContent = crumbs[name] || "HUST Aha";
     const badge = document.getElementById("due-badge");
     const due = checkList().length;
@@ -635,22 +579,21 @@
   }
 
   // Ghi kết quả tự đánh giá.
-  // ok: Đã hiểu rõ → "Đã hiểu", hẹn kiểm tra lại sau 3 ngày rồi giãn dần.
-  // review: Cần xem lại / ask: Hỏi thêm → "Đang tìm hiểu", vẫn nằm trong danh sách Cần kiểm tra.
+  // ok: Đã hiểu rõ → "Đã hiểu", nhắc lại sau 7 ngày (lần sau giãn gấp đôi, tối đa 30 ngày).
+  // review: Cần xem lại → "Đang tìm hiểu", nhắc lại ngày mai.
+  // ask: Hỏi thêm → "Đang tìm hiểu", chuyển sang hỏi ẩn danh.
   function applyCheck(e, result, text) {
     const now = new Date().toISOString();
     if (result === "ok") {
-      const again = e.status === "done";
+      e.interval = e.status === "done" && e.interval ? Math.min(e.interval * 2, 30) : OK_DAYS;
       e.status = "done";
       e.passes += 1;
-      e.interval = again && e.interval ? Math.min(e.interval * 2, 30) : 3;
-      e.dueAt = new Date(startOfDay(Date.now()) + e.interval * DAY + 9 * 3600000).toISOString();
     } else {
       e.status = "doing";
+      e.interval = result === "review" ? 1 : 0;
       if (result === "review") e.retries += 1;
-      e.interval = 0;
-      e.dueAt = null;
     }
+    e.dueAt = e.interval ? new Date(startOfDay(Date.now()) + e.interval * DAY + 9 * 3600000).toISOString() : null;
     e.lastCheck = { ok: result === "ok", text, at: now };
     logEvent(result === "ok" ? "pass" : result === "review" ? "retry" : "ask", e.id);
     save();
@@ -709,18 +652,14 @@
     if (action === "verdict") {
       const e = entryById(id);
       applyCheck(e, value, checkUI.text);
-      if (value === "ok") { checkUI.step = "done"; render(); }
-      if (value === "review") { checkUI.step = "reread"; render(); }
+      checkUI.id = null;
       if (value === "ask") {
-        askDraft = { key: e.id, subject: e.subject, title: `Mình vẫn chưa hiểu: ${e.title}`, body: checkUI.text ? `Mình đã thử tự giải thích: “${checkUI.text}”. Nhưng mình vẫn thắc mắc chỗ…` : "", image: null, preview: false };
+        askDraft = { key: e.id, subject: e.subject, title: `Mình vẫn chưa hiểu: ${e.title}`, body: checkUI.text ? `Mình hiểu là: “${checkUI.text}”. Nhưng mình vẫn thắc mắc chỗ…` : "", image: null, preview: false };
         location.hash = `#/ask/${e.id}`;
-        toast("Viết rõ chỗ còn thắc mắc để các bạn giải thích đúng chỗ.");
+        return;
       }
-    }
-    if (action === "check-rewrite") {
-      Object.assign(checkUI, { step: "write", text: "", rounds: checkUI.rounds + 1 });
-      render();
-      app.querySelector("#check-text")?.focus();
+      toast(value === "ok" ? `✓ Đã hiểu rõ. Nhắc lại sau ${e.interval} ngày.` : "Đã đánh dấu. Nhắc bạn ôn lại vào ngày mai.");
+      location.hash = "#/review";
     }
     if (action === "reply") {
       replyTo = replyTo === value ? null : value;

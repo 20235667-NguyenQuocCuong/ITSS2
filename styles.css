@@ -404,3 +404,18 @@ textarea { resize: vertical; }
 .trail .ask { background: var(--warn); }
 @media (max-width: 720px) { .compare-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .verdict, .meter i { transition: none; } }
+
+/* ---------- Ôn tập gọn + Tiến bộ gọn ---------- */
+.verdict-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.check > small { display: block; margin-top: 10px; }
+.meter.stacked { display: flex; height: 14px; }
+.meter.stacked i { border-radius: 0; }
+.meter.stacked i.doing { background: #9fb4d6; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .84rem; }
+.legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-row i { width: 10px; height: 10px; border-radius: 3px; background: #eef0e8; }
+.legend-row i.done { background: var(--brand); }
+.legend-row i.doing { background: #9fb4d6; }
+.progress-hero p b { color: var(--brand-dark); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
