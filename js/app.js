@@ -177,7 +177,7 @@
   // Ý chính để tự đối chiếu: ý chính của chủ đề, nếu không có thì lấy từ câu trả lời hữu ích, cuối cùng là ghi chú của bạn.
   function keyPointsOf(e) {
     const topic = e.topicId && topicById(e.topicId);
-    if (topic && topic.keys) return { from: "Ý chính của chủ đề", items: topic.keys };
+    if (topic && topic.keys) return { from: "Kiến thức chính xác", items: topic.keys };
     const answers = answersFor(e);
     if (answers.items.length) return { from: answers.liked ? "Từ câu trả lời bạn thấy hữu ích" : "Từ câu trả lời của các bạn", items: answers.items.slice(0, 3).map((a) => a.text) };
     const own = notesOf(e).map((n) => n.text);
@@ -366,7 +366,8 @@
         ${attach}
         <small>Đừng tự ghi tên, mã sinh viên hay thông tin cá nhân vào câu hỏi nhé.</small>
         <div class="form-actions"><button type="button" class="btn" data-action="ask-preview">${d.preview ? "Ẩn xem trước" : "Xem trước"}</button><button class="btn primary">${icon("i-lock", "tiny")}Đăng ẩn danh</button></div></form>${preview}`;
-    return `${e ? back(`#/entry/${e.id}`, "Ghi chú") : back("#/board", "Hỏi đáp")}${head("Hỏi ẩn danh", "Hỏi điều bạn chưa hiểu, không cần ngại.")}
+    const backLink = d.fromCheck ? `<a class="back" href="#/review/${d.fromCheck.id}" data-action="back-check">‹ Quay lại phần ôn</a>` : e ? back(`#/entry/${e.id}`, "Ghi chú") : back("#/board", "Hỏi đáp");
+    return `${backLink}${head("Hỏi ẩn danh", "Hỏi điều bạn chưa hiểu, không cần ngại.")}
       ${split(form, owlCard("Bạn luôn được ẩn danh.", "Không hiện tên thật hay mã sinh viên. Mọi người chỉ thấy một biệt danh như Bạn Cú, Bạn Mèo."))}`;
   }
 
@@ -447,7 +448,7 @@
     const bridge = x.mine && entry && x.answers.length
       ? entry.status === "done"
         ? `<section class="card pad soft-card bridge"><div><h2>✓ Bạn đã hiểu rõ “${esc(entry.title)}”</h2><p>Nhắc ôn lại: ${entry.dueAt ? dueLabel(entry.dueAt) : "chưa đặt lịch"}.</p></div><a class="btn small" href="#/progress">Xem tiến bộ</a></section>`
-        : `<section class="card pad soft-card bridge"><div><h2>Đọc xong rồi? Thử tự viết lại.</h2><p>Viết lại bằng lời của bạn rồi đối chiếu với ý chính, để biết mình đã hiểu thật chưa.</p></div><a class="btn primary" href="#/review/${entry.id}">${icon("i-repeat", "tiny")}Ôn ngay</a></section>`
+        : `<section class="card pad soft-card bridge"><div><h2>Đọc xong rồi? Thử tự viết lại.</h2><p>Trả lời bằng lời của bạn rồi đối chiếu với kiến thức chính xác, để biết mình đã hiểu thật chưa.</p></div><a class="btn primary" href="#/review/${entry.id}">${icon("i-repeat", "tiny")}Ôn ngay</a></section>`
       : "";
     return `<div class="post-thread">
       ${back("#/board", "Hỏi đáp")}
@@ -492,7 +493,7 @@
     const side = `<section class="card pad"><h2>Sắp nhắc lại</h2>${later.length
       ? `<div class="rows">${later.map((e) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${STATUS[e.status].label}</small></span><span class="when">${dueLabel(e.dueAt)}</span></a>`).join("")}</div>`
       : `<p>Chưa có mục nào.</p>`}</section>`;
-    return `${head("Ôn tập", "Tự viết lại bằng lời của bạn, rồi đối chiếu với ý chính.")}${split(main, side)}`;
+    return `${head("Ôn tập", "Tự trả lời bằng lời của bạn, rồi đối chiếu với kiến thức chính xác.")}${split(main, side)}`;
   }
 
   // Hiện ngay sau khi bấm "Đã hiểu rõ": đã lưu gì, khi nào nhắc lại, tiến độ của môn.
@@ -510,21 +511,22 @@
     const e = entryById(id);
     if (!e) return viewMissing();
     if (checkUI.id !== id) Object.assign(checkUI, { id, step: "write", text: "" });
-    const question = `${esc(e.title)} là gì, vì sao lại như vậy?`;
+    const t = e.topicId ? topicById(e.topicId) : null;
+    const question = esc(t && t.prompt ? t.prompt : `Trình bày lại “${e.title}” bằng lời của bạn.`);
     let main;
     if (checkUI.step === "write") {
       main = `<form class="card pad form check" data-form="check" data-id="${e.id}">
-        <div><h2>${question}</h2><p>Không mở tài liệu. Viết vài câu đúng như bạn đang hiểu.</p></div>
-        <label class="sr-only" for="check-text">Lời giải thích của bạn</label>
+        <div><h2>${question}</h2><p>Không mở tài liệu. Trả lời ngắn gọn theo cách bạn đang hiểu.</p></div>
+        <label class="sr-only" for="check-text">Câu trả lời của bạn</label>
         <textarea id="check-text" name="text" rows="5" maxlength="600" required placeholder="Theo mình hiểu thì…"></textarea>
-        <div class="form-actions"><button class="btn primary">Xem ý chính</button></div></form>`;
+        <div class="form-actions"><button class="btn primary">Trả lời</button></div></form>`;
     } else {
       const keys = keyPointsOf(e);
       const keyList = keys ? `<div class="keys"><p class="small-label">${keys.from}</p><ul>${keys.items.map((k) => `<li>${esc(k)}</li>`).join("")}</ul></div>`
-        : `<p class="hint">Chưa có ý chính để đối chiếu. Hãy so với những gì bạn đã đọc.</p>`;
+        : `<p class="hint">Chưa có kiến thức chuẩn để đối chiếu. Hãy so với những gì bạn đã đọc.</p>`;
       main = `<section class="card pad check">
         <h2>${question}</h2>
-        <div class="compare-grid"><div><p class="small-label">Bạn viết</p><blockquote>${esc(checkUI.text)}</blockquote></div><div>${keyList}</div></div>
+        <div class="compare-grid"><div><p class="small-label">Câu trả lời của bạn</p><blockquote>${esc(checkUI.text)}</blockquote></div><div>${keyList}</div></div>
         ${checkUI.step === "done" ? doneBox(e) : `<div class="verdict-row">
           <button class="btn small primary" data-action="verdict" data-id="${e.id}" data-value="ok">✓ Đã hiểu rõ</button>
           <button class="btn small" data-action="verdict" data-id="${e.id}" data-value="review">↺ Cần xem lại</button>
@@ -664,6 +666,7 @@
     const el = event.target.closest("[data-action]");
     if (!el) return;
     const { action, id, value } = el.dataset;
+    if (action === "back-check" && askDraft && askDraft.fromCheck) { Object.assign(checkUI, { id: askDraft.fromCheck.id, step: "compare", text: askDraft.fromCheck.text }); return; }
     if (action === "filter-status") { filters.status = value; render(false); }
     if (action === "filter-subject") { filters.subject = value; render(false); }
     if (action === "pick-subject") { if (draft.subject !== value) draft.session = ""; draft.subject = value; render(false); }
@@ -694,7 +697,7 @@
       }
       checkUI.id = null;
       if (value === "ask") {
-        askDraft = { key: e.id, subject: e.subject, title: `Mình vẫn chưa hiểu: ${e.title}`, body: checkUI.text ? `Mình hiểu là: “${checkUI.text}”. Nhưng mình vẫn thắc mắc chỗ…` : "", image: null, preview: false };
+        askDraft = { key: e.id, subject: e.subject, title: `Mình vẫn chưa hiểu: ${e.title}`, body: checkUI.text ? `Mình hiểu là: “${checkUI.text}”. Nhưng mình vẫn thắc mắc chỗ…` : "", image: null, preview: false, fromCheck: { id: e.id, text: checkUI.text } };
         location.hash = `#/ask/${e.id}`;
         return;
       }
