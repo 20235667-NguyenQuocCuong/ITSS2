@@ -495,6 +495,17 @@
     return `${head("Ôn tập", "Tự viết lại bằng lời của bạn, rồi đối chiếu với ý chính.")}${split(main, side)}`;
   }
 
+  // Hiện ngay sau khi bấm "Đã hiểu rõ": đã lưu gì, khi nào nhắc lại, tiến độ của môn.
+  function doneBox(e) {
+    const st = statsOf(state.entries.filter((x) => x.subject === e.subject));
+    const next = checkList()[0];
+    return `<div class="done-box" role="status">
+      <h3>✓ Đã hiểu: ${esc(e.title)}</h3>
+      <p>Đã lưu vào “Đã hiểu”. Nhắc ôn lại: <b>${dueLabel(e.dueAt)}</b>.</p>
+      <div class="meter-line"><span>${subj(e.subject)}: đã hiểu <b>${st.done}/${st.total}</b> chỗ</span>${meter(st)}</div>
+      <div class="form-actions row"><a class="btn small primary" href="#/progress/${e.subject}">${icon("i-chart", "tiny")}Xem tiến độ môn</a>${next ? `<a class="btn small" href="#/review/${next.id}">Ôn mục tiếp theo</a>` : `<a class="btn small" href="#/review">Về Ôn tập</a>`}</div></div>`;
+  }
+
   function viewCheck(id) {
     const e = entryById(id);
     if (!e) return viewMissing();
@@ -514,38 +525,57 @@
       main = `<section class="card pad check">
         <h2>${question}</h2>
         <div class="compare-grid"><div><p class="small-label">Bạn viết</p><blockquote>${esc(checkUI.text)}</blockquote></div><div>${keyList}</div></div>
-        <div class="verdict-row">
+        ${checkUI.step === "done" ? doneBox(e) : `<div class="verdict-row">
           <button class="btn small primary" data-action="verdict" data-id="${e.id}" data-value="ok">✓ Đã hiểu rõ</button>
           <button class="btn small" data-action="verdict" data-id="${e.id}" data-value="review">↺ Cần xem lại</button>
           <button class="btn small ghost" data-action="verdict" data-id="${e.id}" data-value="ask">? Hỏi thêm</button>
         </div>
-        <small>Đã hiểu rõ: nhắc lại sau ${OK_DAYS} ngày · Cần xem lại: nhắc lại ngày mai · Hỏi thêm: đặt câu hỏi ẩn danh</small></section>`;
+        <small>Đã hiểu rõ: nhắc lại sau ${OK_DAYS} ngày · Cần xem lại: nhắc lại ngày mai · Hỏi thêm: đặt câu hỏi ẩn danh</small>`}</section>`;
     }
     return `${back("#/review", "Ôn tập")}${head(`Ôn: ${esc(e.title)}`, where(e))}${main}`;
   }
 
   /* ---------- Tiến bộ ---------- */
 
-  function viewProgress() {
-    const total = state.entries.length;
-    const done = state.entries.filter((e) => e.status === "done");
-    const doing = state.entries.filter((e) => e.status === "doing");
-    const todo = state.entries.filter((e) => e.status === "todo");
-    const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+  // Tiến độ của một nhóm ghi chú (một môn hoặc tất cả): số đã hiểu / đang tìm hiểu / chưa hiểu.
+  function statsOf(entries) {
+    const n = (s) => entries.filter((e) => e.status === s).length;
+    return { total: entries.length, done: n("done"), doing: n("doing"), todo: n("todo") };
+  }
+
+  function meter(st, big = false) {
+    const pct = (n) => (st.total ? (n / st.total) * 100 : 0);
+    return `<div class="meter stacked ${big ? "big" : ""}" role="img" aria-label="${st.done} đã hiểu, ${st.doing} đang tìm hiểu, ${st.todo} chưa hiểu"><i class="done" style="width:${pct(st.done)}%"></i><i class="doing" style="width:${pct(st.doing)}%"></i></div>`;
+  }
+
+  const meterLegend = (st) => `<div class="legend-row"><span><i class="done"></i>Đã hiểu ${st.done}</span><span><i class="doing"></i>Đang tìm hiểu ${st.doing}</span><span><i></i>Chưa hiểu ${st.todo}</span></div>`;
+
+  function subjectCard(k) {
+    const items = state.entries.filter((e) => e.subject === k)
+      .sort((a, b) => ["doing", "todo", "done"].indexOf(a.status) - ["doing", "todo", "done"].indexOf(b.status));
+    const st = statsOf(items);
+    const rows = items.map((e) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${e.session ? esc(shortSession(e.session)) : ""}</small></span>${statusPill(e.status)}<span class="when">${e.status === "todo" ? "Chưa ôn" : `Nhắc lại: ${remindLabel(e)}`}</span></a>`).join("");
+    return `<section class="card pad subject-card">
+      <div class="row-between"><h2>${subj(k)}</h2><span class="subject-score"><b>${st.done}/${st.total}</b> đã hiểu</span></div>
+      ${meter(st)}
+      <div class="rows">${rows}</div></section>`;
+  }
+
+  function viewProgress(subject = "") {
+    const keys = subjectsInUse();
+    if (subject && !keys.includes(subject)) subject = "";
+    const chips = chipRow([["", "Tất cả môn"], ...keys.map((k) => [k, subj(k)])], "progress-subject", subject);
     const since = weekStart(Date.now());
-    const thisWeek = new Set(state.events.filter((ev) => ev.type === "pass" && new Date(ev.at).getTime() >= since).map((ev) => ev.entryId)).size;
+    const shown = subject ? state.entries.filter((e) => e.subject === subject) : state.entries;
+    const ids = new Set(shown.map((e) => e.id));
+    const thisWeek = new Set(state.events.filter((ev) => ev.type === "pass" && ids.has(ev.entryId) && new Date(ev.at).getTime() >= since).map((ev) => ev.entryId)).size;
+    const st = statsOf(shown);
     const hero = `<section class="card pad progress-hero">
-      <h2>Bạn đã hiểu <b>${done.length}/${total}</b> chỗ chưa hiểu</h2>
-      <div class="meter stacked" role="img" aria-label="${done.length} đã hiểu, ${doing.length} đang tìm hiểu, ${todo.length} chưa hiểu"><i class="done" style="width:${pct(done.length)}%"></i><i class="doing" style="width:${pct(doing.length)}%"></i></div>
-      <div class="legend-row"><span><i class="done"></i>Đã hiểu ${done.length}</span><span><i class="doing"></i>Đang tìm hiểu ${doing.length}</span><span><i></i>Chưa hiểu ${todo.length}</span></div>
+      <h2>${subject ? subj(subject) : "Tất cả môn"}: đã hiểu <b>${st.done}/${st.total}</b> chỗ</h2>
+      ${meter(st, true)}${meterLegend(st)}
       ${thisWeek ? `<p>Tuần này bạn hiểu thêm <b>${thisWeek}</b> chỗ.</p>` : ""}</section>`;
-    const row = (e, right) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${where(e)}</small></span><span class="when">${right}</span></a>`;
-    const doneList = `<section class="card pad"><h2>✓ Đã hiểu (${done.length})</h2>${done.length
-      ? `<div class="rows">${done.map((e) => row(e, `Nhắc lại: ${remindLabel(e)}`)).join("")}</div>` : `<p>Chưa có mục nào.</p>`}</section>`;
-    const notDone = [...doing, ...todo];
-    const doingList = `<section class="card pad"><h2>Cần ôn thêm (${notDone.length})</h2>${notDone.length
-      ? `<div class="rows">${notDone.map((e) => row(e, e.status === "todo" ? "Chưa tìm hiểu" : `Nhắc lại: ${remindLabel(e)}`)).join("")}</div>` : `<p>Không còn mục nào. Tuyệt vời!</p>`}</section>`;
-    return `${head("Tiến bộ của bạn", "Chỉ so với chính bạn.")}${hero}<div class="two-col">${doneList}${doingList}</div>`;
+    const cards = (subject ? [subject] : keys).map(subjectCard).join("");
+    return `${head("Tiến bộ của bạn", "Theo dõi theo từng môn. Chỉ so với chính bạn.")}${chips}${hero}<div class="subject-grid">${cards || `<p class="empty">Chưa có ghi chú nào.</p>`}</div>`;
   }
 
   function viewMissing() {
@@ -558,7 +588,7 @@
     const [name = "", a] = route();
     const views = {
       "": viewNotebook, new: viewNew, entry: () => viewEntry(a), ask: () => viewAsk(a), board: viewBoard, q: () => viewQuestion(a), group: () => viewGroup(a),
-      review: () => (a ? viewCheck(a) : viewReview()), progress: viewProgress
+      review: () => (a ? viewCheck(a) : viewReview()), progress: () => viewProgress(a)
     };
     // Rời màn hình kiểm tra thì lần sau bắt đầu lại từ bước viết.
     if (name !== "review" || checkUI.id !== a) checkUI.id = null;
@@ -648,17 +678,24 @@
     if (action === "use-topic") { draft.title = value; app.querySelector("[name=title]").value = value; }
     if (action === "remove-image") { draft.image = null; render(false); }
     if (action === "board-subject") { boardSubject = value; render(false); }
+    if (action === "progress-subject") location.hash = value ? `#/progress/${value}` : "#/progress";
     if (action === "clear-filters") { Object.assign(filters, { status: "", subject: "" }); render(false); }
     if (action === "verdict") {
       const e = entryById(id);
       applyCheck(e, value, checkUI.text);
+      if (value === "ok") {
+        checkUI.step = "done";
+        render(false);
+        app.querySelector(".done-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       checkUI.id = null;
       if (value === "ask") {
         askDraft = { key: e.id, subject: e.subject, title: `Mình vẫn chưa hiểu: ${e.title}`, body: checkUI.text ? `Mình hiểu là: “${checkUI.text}”. Nhưng mình vẫn thắc mắc chỗ…` : "", image: null, preview: false };
         location.hash = `#/ask/${e.id}`;
         return;
       }
-      toast(value === "ok" ? `✓ Đã hiểu rõ. Nhắc lại sau ${e.interval} ngày.` : "Đã đánh dấu. Nhắc bạn ôn lại vào ngày mai.");
+      toast("Đã đánh dấu. Nhắc bạn ôn lại vào ngày mai.");
       location.hash = "#/review";
     }
     if (action === "reply") {

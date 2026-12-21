@@ -419,3 +419,18 @@ textarea { resize: vertical; }
 .progress-hero p b { color: var(--brand-dark); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
 @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ---------- Xác nhận "Đã hiểu" + Tiến bộ theo môn ---------- */
+.done-box { display: grid; gap: 10px; margin-top: 18px; padding: 16px 18px; border-radius: 12px; background: var(--soft); }
+.done-box h3 { color: var(--brand-dark); }
+.done-box p { color: var(--text); font-size: .92rem; }
+.done-box .meter-line span { color: var(--text); font-size: .88rem; }
+.done-box .meter { background: #fff; }
+.progress-hero { margin-bottom: 16px; }
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.subject-card { display: grid; gap: 12px; }
+.subject-score { color: var(--muted); font-size: .86rem; }
+.subject-score b { color: var(--brand-dark); font-size: 1.05rem; }
+.subject-card .review-row { gap: 10px; }
+.subject-card .review-row .when { min-width: 110px; text-align: right; font-size: .8rem; }
+@media (max-width: 720px) { .subject-grid { grid-template-columns: 1fr; } }
