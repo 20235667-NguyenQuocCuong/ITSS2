@@ -554,11 +554,14 @@
     const items = state.entries.filter((e) => e.subject === k)
       .sort((a, b) => ["doing", "todo", "done"].indexOf(a.status) - ["doing", "todo", "done"].indexOf(b.status));
     const st = statsOf(items);
-    const rows = items.map((e) => `<a class="review-row" href="#/entry/${e.id}"><span><b>${esc(e.title)}</b><small>${e.session ? esc(shortSession(e.session)) : ""}</small></span>${statusPill(e.status)}<span class="when">${e.status === "todo" ? "Chưa ôn" : `Nhắc lại: ${remindLabel(e)}`}</span></a>`).join("");
+    const rows = items.map((e) => {
+      const meta = [e.session ? esc(shortSession(e.session)) : "", e.status === "todo" ? "Chưa ôn" : `Nhắc lại: ${remindLabel(e)}`].filter(Boolean).join(" · ");
+      return `<a class="subject-item" href="#/entry/${e.id}"><b>${esc(e.title)}</b>${statusPill(e.status)}<small>${meta}</small></a>`;
+    }).join("");
     return `<section class="card pad subject-card">
       <div class="row-between"><h2>${subj(k)}</h2><span class="subject-score"><b>${st.done}/${st.total}</b> đã hiểu</span></div>
       ${meter(st)}
-      <div class="rows">${rows}</div></section>`;
+      <div class="subject-items">${rows}</div></section>`;
   }
 
   function viewProgress(subject = "") {

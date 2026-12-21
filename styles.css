@@ -427,10 +427,15 @@ textarea { resize: vertical; }
 .done-box .meter-line span { color: var(--text); font-size: .88rem; }
 .done-box .meter { background: #fff; }
 .progress-hero { margin-bottom: 16px; }
-.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
 .subject-card { display: grid; gap: 12px; }
 .subject-score { color: var(--muted); font-size: .86rem; }
 .subject-score b { color: var(--brand-dark); font-size: 1.05rem; }
-.subject-card .review-row { gap: 10px; }
-.subject-card .review-row .when { min-width: 110px; text-align: right; font-size: .8rem; }
+.subject-card .row-between h2 { min-width: 0; }
+.subject-score { white-space: nowrap; }
+.subject-items { display: grid; gap: 8px; }
+.subject-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 10px 12px; border-radius: 10px; background: #fafaf6; text-decoration: none; transition: background .15s; }
+.subject-item:hover { background: var(--soft); }
+.subject-item b { color: var(--ink); font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
+.subject-item small { grid-column: 1 / -1; font-size: .78rem; }
 @media (max-width: 720px) { .subject-grid { grid-template-columns: 1fr; } }
