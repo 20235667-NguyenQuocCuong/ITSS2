@@ -52,6 +52,8 @@ main { flex: 1; width: 100%; max-width: 1080px; padding: 20px 0 48px; }
 .page-head p { margin-top: 6px; font-size: .92rem; }
 .detail-head { display: grid; gap: 6px; margin-bottom: 22px; }
 .detail-head > p { font-size: .92rem; }
+.head-owl { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.head-owl .owl { flex: none; width: 84px; }
 .head-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
 .back { display: inline-block; margin-bottom: 14px; color: var(--brand); font-size: .86rem; font-weight: 500; text-decoration: none; }
 .back:hover { text-decoration: underline; }
@@ -118,10 +120,6 @@ main { flex: 1; width: 100%; max-width: 1080px; padding: 20px 0 48px; }
 .filter-note b { color: var(--ink); }
 
 /* ---------- Sổ tay ---------- */
-.hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px; border-radius: var(--radius); background: var(--soft); }
-.hero h2 { font-size: 1.3rem; line-height: 1.35; }
-.hero p { margin-top: 8px; font-size: .86rem; }
-.hero .owl { width: 92px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stat { display: grid; gap: 2px; padding: 16px 18px; color: inherit; font: inherit; text-align: left; }
 .stat b { color: var(--brand-dark); font-size: 1.7rem; line-height: 1.2; font-weight: 600; }
@@ -281,9 +279,8 @@ textarea { resize: vertical; }
   main { padding: 4px 0 28px; }
   .page-head { flex-direction: column; align-items: stretch; }
   .page-head .btn { width: 100%; }
-  .hero { padding: 18px; }
-  .hero h2 { font-size: 1.12rem; }
-  .hero .owl { width: 68px; }
+  .head-owl { gap: 12px; }
+  .head-owl .owl { width: 64px; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pad { padding: 18px; }

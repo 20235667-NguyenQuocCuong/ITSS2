@@ -261,9 +261,8 @@
     const count = (s) => state.entries.filter((e) => e.status === s && (!filters.subject || e.subject === filters.subject)).length;
     const shown = state.entries.filter((e) => (!filters.status || (filters.status === "notdone" ? e.status !== "done" : e.status === filters.status)) && (!filters.subject || e.subject === filters.subject));
     const action = `<a class="btn primary" href="#/new">${icon("i-plus")}Ghi chỗ chưa hiểu</a>`;
-    const title = head("Sổ tay chỗ chưa hiểu", "Chỉ bạn nhìn thấy sổ tay này.", action);
-    const hero = `<section class="hero"><div><h2>Không cần hiểu hết,<br>chỉ cần hiểu thêm.</h2><p>Sau mỗi buổi học, ghi lại một chỗ bạn còn băn khoăn.</p></div>${owl()}</section>`;
-    if (!state.entries.length) return `${title}<div class="stack">${hero}<p class="empty">Sổ tay đang trống. Hãy ghi chỗ chưa hiểu đầu tiên của bạn.</p></div>`;
+    const title = `<header class="page-head"><div class="head-owl">${owl()}<div><h1>Sổ tay chỗ chưa hiểu</h1><p>Chỉ bạn nhìn thấy sổ tay này.</p></div></div>${action}</header>`;
+    if (!state.entries.length) return `${title}<div class="stack"><p class="empty">Sổ tay đang trống. Hãy ghi chỗ chưa hiểu đầu tiên của bạn.</p></div>`;
     const stats = `<div class="stats" role="group" aria-label="Lọc theo trạng thái">${Object.keys(STATUS).map((s) => {
       const on = filters.status === s;
       return `<button class="card stat ${on ? "on" : ""}" data-action="filter-status" data-value="${on ? "" : s}" aria-pressed="${on}"><b>${pad(count(s))}</b><span>${STATUS[s].label}</span></button>`;
@@ -275,7 +274,7 @@
     const emptyMsg = filters.subject && statusName ? `Môn ${subj(filters.subject)} chưa có ghi chú nào ở trạng thái “${statusName}”.`
       : filters.subject ? `Môn ${subj(filters.subject)} chưa có ghi chú nào.` : "Không có ghi chú nào khớp bộ lọc.";
     const list = shown.length ? shown.map(entryCard).join("") : `<p class="empty">${emptyMsg}</p>`;
-    return `${title}<div class="stack">${dueBanner()}${hero}${stats}${legend(STATUS)}${chips}${note}${list}</div>`;
+    return `${title}<div class="stack">${dueBanner()}${stats}${legend(STATUS)}${chips}${note}${list}</div>`;
   }
 
   function viewNew() {
