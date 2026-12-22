@@ -81,8 +81,10 @@ main { flex: 1; width: 100%; max-width: 1080px; padding: 20px 0 48px; }
 /* Thẻ cột phải có cú */
 .side-card .owl { margin-bottom: 14px; }
 .side-card h2 { font-size: 1.15rem; }
-.side-link { margin-top: 14px !important; font-size: .84rem; }
-.side-link a { color: var(--brand-dark); font-weight: 600; }
+.note-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--soft); color: var(--brand-dark); }
+.note-cta > div { display: grid; flex: 1 1 220px; gap: 2px; }
+.note-cta b { color: var(--ink); }
+.note-cta small { color: var(--muted); overflow-wrap: anywhere; }
 
 /* Nút */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--brand-dark); font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; }

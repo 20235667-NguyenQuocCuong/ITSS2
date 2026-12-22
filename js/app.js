@@ -433,7 +433,7 @@
       const replyBtn = `<button class="btn small ghost" data-action="reply" data-value="${a.id}" aria-expanded="${replyTo === a.id}">Trả lời${a.replies?.length ? ` (${a.replies.length})` : ""}</button>`;
       return `<li class="answer post-comment"><small class="who"><b>${a.mine ? "Bạn" : esc(a.who)}</b>${a.mine ? "" : trustBadge(a.who)}<span class="anon">· Ẩn danh</span></small><p>${esc(answerText)}</p>${source}<div class="answer-actions">${vote}${helpful}${replyBtn}</div>${replies ? `<ul class="post-replies" role="list">${replies}</ul>` : ""}${replyForm}</li>`;
     }).join("");
-    const fromEntry = entry ? `<p class="side-link">Ghi chú liên quan <a href="#/entry/${entry.id}">${esc(entry.title)}</a></p>` : "";
+    const fromEntry = entry ? `<div class="note-cta">${icon("i-book")}<div><b>Đã hiểu rồi? Ghi lại bằng lời của bạn</b><small>Lưu vào ghi chú “${esc(entry.title)}”${notesOf(entry).length ? ` · đã có ${notesOf(entry).length} ghi chép` : ""}</small></div><a class="btn small primary" href="#/entry/${entry.id}/note">Ghi chép lại</a></div>` : "";
     // Người hỏi đọc xong câu trả lời → chuyển sang tự kiểm tra xem đã hiểu thật chưa.
     const bridge = x.mine && entry && x.answers.length
       ? entry.status === "done"
@@ -580,7 +580,7 @@
   /* ---------- Hiển thị ---------- */
 
   function render(scroll = true) {
-    const [name = "", a] = route();
+    const [name = "", a, b] = route();
     const views = {
       "": viewNotebook, new: viewNew, entry: () => viewEntry(a), ask: () => viewAsk(a), board: viewBoard, q: () => viewQuestion(a), group: () => viewGroup(a),
       review: () => (a ? viewCheck(a) : viewReview()), progress: () => viewProgress(a)
@@ -601,6 +601,12 @@
     badge.textContent = due;
     badge.hidden = !due;
     if (scroll) window.scrollTo(0, 0);
+    // Đến từ nút "Ghi chép lại": đặt con trỏ sẵn vào ô ghi chú.
+    if (scroll && name === "entry" && b === "note") {
+      const field = app.querySelector('[data-form="note"] textarea');
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+    }
   }
 
   // Ghi kết quả tự đánh giá.
