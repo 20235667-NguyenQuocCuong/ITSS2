@@ -139,7 +139,6 @@
   }
 
   const questionById = (id) => state.questions.find((x) => x.id === id);
-  const peersOf = (entry) => (entry.topicId && topicById(entry.topicId) ? topicById(entry.topicId).peers + 1 : 1);
   const qStatus = (x) => (x.resolved ? "solved" : x.answers.length ? "answered" : "open");
   const wonderOf = (x) => x.wonder + (x.following ? 1 : 0);
   const logEvent = (type, entryId) => state.events.push({ type, at: new Date().toISOString(), entryId });
@@ -227,12 +226,6 @@
     return n ? `${n} ghi chú` : "Chưa có ghi chú";
   }
 
-  function peersLine(e) {
-    const others = peersOf(e) - 1;
-    if (others <= 0) return "";
-    return `${others} bạn khác cũng vướng`;
-  }
-
   /* ---------- Thành phần cột phải ---------- */
 
   const owlCard = (title, text, extra = "", soft = true) => `<section class="card pad side-card ${soft ? "soft-card" : ""}">${owl()}<h2>${title}</h2>${text ? `<p>${text}</p>` : ""}${extra}</section>`;
@@ -243,11 +236,10 @@
   /* ---------- Sổ tay ---------- */
 
   function entryCard(e) {
-    const peers = peersLine(e);
     return `<a class="card entry-card" href="#/entry/${e.id}">
       <div class="entry-top"><div><small>${where(e)}</small><h3>${esc(e.title)}</h3></div>${statusPill(e.status)}</div>
       ${e.note ? `<p class="clamp">${esc(e.note)}</p>` : ""}
-      <div class="row-between foot"><small>${e.image ? `${icon("i-image", "tiny")} ` : ""}${checkLine(e)}</small>${peers ? `<small>${peers}</small>` : ""}</div></a>`;
+      <div class="row-between foot"><small>${e.image ? `${icon("i-image", "tiny")} ` : ""}${checkLine(e)}</small></div></a>`;
   }
 
   function dueBanner() {
