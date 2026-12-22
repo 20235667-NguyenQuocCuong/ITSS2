@@ -866,12 +866,12 @@
       save();
       location.hash = `#/q/${item.id}`;
       toast("Đã đăng ẩn danh.");
-      // Chỉ môn Kỹ năng mềm có câu trả lời mẫu để demo; môn khác chờ người dùng thật trả lời.
-      if (subject !== "soft") return;
+      // Chỉ chủ đề demo (Mục tiêu SMART) có câu trả lời mẫu; câu hỏi khác chờ người dùng thật trả lời.
+      if (!topic?.moreAnswers) return;
       setTimeout(() => {
-        item.answers.push(sampleAnswer({ who: ALIASES[1], text: topic ? topic.peerAnswer : SAMPLE_REPLY }));
+        item.answers.push(sampleAnswer({ who: ALIASES[1], text: topic.peerAnswer }));
         // Các câu trả lời mẫu còn lại đến lần lượt.
-        (topic?.moreAnswers || []).forEach((m, i) => setTimeout(() => {
+        topic.moreAnswers.forEach((m, i) => setTimeout(() => {
           item.answers.push(sampleAnswer(m));
           refreshAfterReply("q", item.id, "Câu hỏi của bạn có câu trả lời mới.");
         }, (i + 1) * REPLY_DELAY));
