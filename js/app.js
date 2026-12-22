@@ -866,6 +866,8 @@
       save();
       location.hash = `#/q/${item.id}`;
       toast("Đã đăng ẩn danh.");
+      // Chỉ môn Kỹ năng mềm có câu trả lời mẫu để demo; môn khác chờ người dùng thật trả lời.
+      if (subject !== "soft") return;
       setTimeout(() => {
         item.answers.push(sampleAnswer({ who: ALIASES[1], text: topic ? topic.peerAnswer : SAMPLE_REPLY }));
         // Các câu trả lời mẫu còn lại đến lần lượt.
