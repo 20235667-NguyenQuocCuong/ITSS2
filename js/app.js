@@ -425,11 +425,9 @@
       return `<li class="answer post-comment"><small class="who"><b>${a.mine ? "Bạn" : esc(a.who)}</b>${a.mine ? "" : trustBadge(a.who)}<span class="anon">· Ẩn danh</span></small><p>${esc(answerText)}</p>${source}<div class="answer-actions">${vote}${helpful}${replyBtn}</div>${replies ? `<ul class="post-replies" role="list">${replies}</ul>` : ""}${replyForm}</li>`;
     }).join("");
     const fromEntry = entry ? `<div class="note-cta">${icon("i-book")}<div><b>Đã hiểu rồi? Ghi lại bằng lời của bạn</b><small>Lưu vào ghi chú “${esc(entry.title)}”${notesOf(entry).length ? ` · đã có ${notesOf(entry).length} ghi chép` : ""}</small></div><a class="btn small primary" href="#/entry/${entry.id}/note">Ghi chép lại</a></div>` : "";
-    // Người hỏi đọc xong câu trả lời → chuyển sang tự kiểm tra xem đã hiểu thật chưa.
-    const bridge = x.mine && entry && x.answers.length
-      ? entry.status === "done"
-        ? `<section class="card pad soft-card bridge"><div><h2>✓ Bạn đã hiểu rõ “${esc(entry.title)}”</h2><p>Nhắc ôn lại: ${entry.dueAt ? dueLabel(entry.dueAt) : "chưa đặt lịch"}.</p></div><a class="btn small" href="#/progress">Xem tiến bộ</a></section>`
-        : `<section class="card pad soft-card bridge"><div><h2>Đọc xong rồi? Thử tự viết lại.</h2><p>Trả lời bằng lời của bạn rồi đối chiếu với kiến thức chính xác, để biết mình đã hiểu thật chưa.</p></div><a class="btn primary" href="#/review/${entry.id}">${icon("i-repeat", "tiny")}Ôn ngay</a></section>`
+    // Chỗ này đã hiểu rõ: nhắc lịch ôn lại.
+    const bridge = x.mine && entry && x.answers.length && entry.status === "done"
+      ? `<section class="card pad soft-card bridge"><div><h2>✓ Bạn đã hiểu rõ “${esc(entry.title)}”</h2><p>Nhắc ôn lại: ${entry.dueAt ? dueLabel(entry.dueAt) : "chưa đặt lịch"}.</p></div><a class="btn small" href="#/progress">Xem tiến bộ</a></section>`
       : "";
     return `<div class="post-thread">
       ${back("#/board", "Hỏi đáp")}
