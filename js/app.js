@@ -118,6 +118,17 @@
 
   state.groups ??= {};
 
+  const sampleAnswer = ({ who, text, source = "" }) => ({ id: `a${state.seq++}`, who, text, source, votes: 0, voted: false, mine: false, helpful: false });
+  // Câu hỏi đã đăng trước đó (hoặc tải lại trang giữa chừng): bổ sung các câu trả lời mẫu còn thiếu.
+  state.questions.filter((x) => x.mine).forEach((x) => {
+    const topic = topicById(x.topicId);
+    if (!topic?.moreAnswers || !x.answers.some((a) => a.text === topic.peerAnswer)) return;
+    const missing = topic.moreAnswers.filter((m) => !x.answers.some((a) => a.text === m.text));
+    if (!missing.length) return;
+    x.answers.push(...missing.map(sampleAnswer));
+    storage.write(state);
+  });
+
   const filters = { status: "", subject: "" };
   let boardSubject = "";
   let askDraft = null;
@@ -856,7 +867,12 @@
       location.hash = `#/q/${item.id}`;
       toast("Đã đăng ẩn danh.");
       setTimeout(() => {
-        item.answers.push({ id: `a${state.seq++}`, who: ALIASES[1], text: topic ? topic.peerAnswer : SAMPLE_REPLY, source: "", votes: 0, voted: false, mine: false, helpful: false });
+        item.answers.push(sampleAnswer({ who: ALIASES[1], text: topic ? topic.peerAnswer : SAMPLE_REPLY }));
+        // Các câu trả lời mẫu còn lại đến lần lượt.
+        (topic?.moreAnswers || []).forEach((m, i) => setTimeout(() => {
+          item.answers.push(sampleAnswer(m));
+          refreshAfterReply("q", item.id, "Câu hỏi của bạn có câu trả lời mới.");
+        }, (i + 1) * REPLY_DELAY));
         refreshAfterReply("q", item.id, "Câu hỏi của bạn có câu trả lời mới.");
       }, REPLY_DELAY);
     },

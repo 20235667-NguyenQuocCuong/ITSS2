@@ -81,7 +81,13 @@ const TOPICS = [
     peerAnswer: "Bạn thử vẽ biểu đồ ứng suất – biến dạng của thép rồi đánh dấu giới hạn đàn hồi." },
   { id: "soft-smart", prompt: "Mục tiêu SMART gồm những tiêu chí nào? Giải thích từng tiêu chí.", subject: "soft", name: "Mục tiêu SMART", match: ["smart"], peers: 9,
     keys: ["S – Cụ thể: nói rõ muốn đạt điều gì.", "M – Đo lường được: có con số để biết đã đạt chưa.", "A – Khả thi: sức mình làm được.", "R – Liên quan: phục vụ mục tiêu lớn hơn của mình.", "T – Có thời hạn: đặt mốc thời gian hoàn thành."],
-    peerAnswer: "SMART là 5 tiêu chí để viết mục tiêu: Cụ thể, Đo lường được, Khả thi, Liên quan, Có thời hạn. Ví dụ: thay vì “học tiếng Nhật tốt hơn”, hãy viết “đạt N3 trong tháng 12 năm nay, mỗi ngày học 30 phút”." }
+    peerAnswer: "SMART là 5 tiêu chí để viết mục tiêu: Cụ thể, Đo lường được, Khả thi, Liên quan, Có thời hạn. Ví dụ: thay vì “học tiếng Nhật tốt hơn”, hãy viết “đạt N3 trong tháng 12 năm nay, mỗi ngày học 30 phút”.",
+    // Các câu trả lời mẫu đến sau peerAnswer.
+    moreAnswers: [
+      { who: "Bạn Sóc", text: "Mình hay kiểm tra bằng 5 câu hỏi: Mình muốn đạt điều gì? Đo bằng con số nào? Sức mình có làm được không? Nó giúp gì cho mục tiêu lớn hơn? Khi nào xong? Câu nào chưa trả lời được thì sửa lại đúng phần đó.", source: "“đọc sách nhiều hơn” chưa có con số và thời hạn → “đọc xong 2 cuốn trước 30/6”." },
+      { who: "Bạn Thỏ", text: "Mình từng nhầm chữ A và chữ R. A (Khả thi) là hỏi mình có đủ thời gian và khả năng không. R (Liên quan) là hỏi mục tiêu này có thật sự cần cho mình không. Có mục tiêu làm được nhưng không liên quan gì đến điều mình đang hướng tới.", source: "" },
+      { who: "Bạn Gấu", text: "Bạn thử lấy một mục tiêu thật của mình trong học kỳ này rồi viết lại theo từng chữ S, M, A, R, T. Làm một lần với mục tiêu của chính mình sẽ dễ nhớ hơn học thuộc định nghĩa.", source: "“qua môn Học máy” → “đạt từ 7 điểm cuối kỳ, mỗi tuần làm xong 1 bài tập”." }
+    ] }
 ];
 
 // Câu hỏi mẫu trên Hỏi đáp. mine: câu do chính người dùng hỏi; helpful: người hỏi đánh dấu "Đánh dấu hữu ích".
