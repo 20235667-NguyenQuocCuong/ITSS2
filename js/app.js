@@ -168,20 +168,12 @@
     if (!r.trusted) return "";
     return `<span class="trust" title="Được đánh dấu hữu ích ${r.helpful} lần · ${r.solved} câu trả lời đã giúp người hỏi giải quyết">${verified()}Người trả lời uy tín</span>`;
   }
-  // Câu trả lời cho chỗ chưa hiểu này: ưu tiên câu bạn đã bấm "Hữu ích" hoặc xác nhận đã giúp hiểu.
-  function answersFor(e) {
-    const all = state.questions.filter((x) => x.entryId === e.id || (e.topicId && x.topicId === e.topicId)).flatMap((x) => x.answers.filter((a) => !a.mine));
-    const liked = all.filter((a) => a.voted || a.helpful);
-    return liked.length ? { liked: true, items: liked } : { liked: false, items: all };
-  }
-  // Ý chính để tự đối chiếu: ý chính của chủ đề, nếu không có thì lấy từ câu trả lời hữu ích, cuối cùng là ghi chú của bạn.
+  // Chủ đề chuẩn của chỗ chưa hiểu: theo topicId, nếu chưa gắn thì dò theo tiêu đề và ghi chú.
+  const topicOf = (e) => (e.topicId && topicById(e.topicId)) || matchTopic(e.subject, `${e.title} ${e.note || ""}`);
+  // Chỉ đối chiếu với kiến thức chuẩn của chủ đề. Câu trả lời của các bạn hay ghi chú cũ không phải kiến thức chuẩn nên không dùng ở đây.
   function keyPointsOf(e) {
-    const topic = e.topicId && topicById(e.topicId);
-    if (topic && topic.keys) return { from: "Kiến thức chính xác", items: topic.keys };
-    const answers = answersFor(e);
-    if (answers.items.length) return { from: answers.liked ? "Từ câu trả lời bạn thấy hữu ích" : "Từ câu trả lời của các bạn", items: answers.items.slice(0, 3).map((a) => a.text) };
-    const own = notesOf(e).map((n) => n.text);
-    return own.length ? { from: "Ghi chú của bạn trước đây", items: own.slice(-3) } : null;
+    const topic = topicOf(e);
+    return topic && topic.keys ? { from: "Kiến thức chính xác", items: topic.keys } : null;
   }
   const statusHint = (status) => `<small class="status-hint">${STATUS[status].hint}</small>`;
   const legend = (map) => `<details class="legend"><summary>Các trạng thái nghĩa là gì?</summary><ul>${Object.keys(map).map((k) => `<li><b>${map[k].label}:</b> ${map[k].hint}</li>`).join("")}</ul></details>`;
@@ -329,9 +321,8 @@
     const e = entryById(id);
     if (!e) return viewMissing();
     const related = state.questions.filter((x) => x.entryId === e.id || (e.topicId && x.topicId === e.topicId));
-    const others = peersOf(e) - 1;
-    const ask = box(others > 0 ? `${others} người cùng vướng` : "Cần hỏi thêm?",
-      `${others > 0 ? "Bạn không phải người duy nhất thấy chỗ này khó. " : ""}Hỏi ẩn danh, không hiện tên hay mã sinh viên.`,
+    const ask = box("Cần hỏi thêm?",
+      "Hỏi ẩn danh, không hiện tên hay mã sinh viên.",
       `<div class="form-actions"><a class="btn small primary" href="#/ask/${e.id}">${icon("i-lock", "tiny")}Hỏi ẩn danh</a></div>${related.length ? `<div class="link-list" style="margin-top:14px">${related.map((x) => `<a href="#/q/${x.id}">${qPill(x)}<span>${esc(x.title)}</span><small>${x.answers.length} trả lời</small></a>`).join("")}</div>` : ""}`);
     const addMore = !e.note ? `<form class="form add-more" data-form="addNote" data-id="${e.id}"><label>Bổ sung mô tả<textarea name="text" rows="2" maxlength="300" placeholder="Bạn đang vướng ở bước nào?"></textarea></label><div class="form-actions"><button class="btn small primary">Lưu mô tả</button>${e.image ? "" : `<label class="btn small">${icon("i-image", "tiny")}Thêm ảnh<input type="file" accept="image/*" data-change="entry-image" data-id="${e.id}" hidden></label>`}</div></form>` : "";
     const note = `<section class="card pad"><h2>Thắc mắc của bạn</h2>${e.note ? `<p class="body-text">${esc(e.note)}</p>` : `<p class="hint">Chưa có mô tả. Bổ sung mô tả hoặc ảnh khi rảnh.</p>${addMore}`}${e.image ? `<figure class="photo"><img src="${esc(e.image)}" alt="Ảnh đính kèm của ghi chú ${esc(e.title)}"><figcaption>Ảnh đính kèm${e.session ? ` · ${esc(shortSession(e.session))}` : ""}</figcaption></figure>` : ""}</section>`;
@@ -511,7 +502,7 @@
     const e = entryById(id);
     if (!e) return viewMissing();
     if (checkUI.id !== id) Object.assign(checkUI, { id, step: "write", text: "" });
-    const t = e.topicId ? topicById(e.topicId) : null;
+    const t = topicOf(e);
     const question = esc(t && t.prompt ? t.prompt : `Trình bày lại “${e.title}” bằng lời của bạn.`);
     let main;
     if (checkUI.step === "write") {
@@ -523,7 +514,7 @@
     } else {
       const keys = keyPointsOf(e);
       const keyList = keys ? `<div class="keys"><p class="small-label">${keys.from}</p><ul>${keys.items.map((k) => `<li>${esc(k)}</li>`).join("")}</ul></div>`
-        : `<p class="hint">Chưa có kiến thức chuẩn để đối chiếu. Hãy so với những gì bạn đã đọc.</p>`;
+        : `<div class="keys"><p class="small-label">Kiến thức chính xác</p><p class="hint">Chủ đề này chưa có kiến thức chuẩn trong app. Hãy mở giáo trình hoặc slide bài giảng để so với câu trả lời của bạn.</p></div>`;
       main = `<section class="card pad check">
         <h2>${question}</h2>
         <div class="compare-grid"><div><p class="small-label">Câu trả lời của bạn</p><blockquote>${esc(checkUI.text)}</blockquote></div><div>${keyList}</div></div>
