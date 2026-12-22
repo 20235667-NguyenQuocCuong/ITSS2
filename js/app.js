@@ -131,7 +131,6 @@
   const save = () => { if (!storage.write(state)) toast("Bộ nhớ trình duyệt đã đầy. Hãy thử ảnh nhỏ hơn."); };
   const route = () => (location.hash || "#/").slice(2).split("/");
   const entryById = (id) => state.entries.find((e) => e.id === id);
-  const groupIdFor = (entry) => entry.topicId || entry.id;
   function groupById(id) {
     const topic = topicById(id);
     if (topic) return { id, name: topic.name, subject: topic.subject, peers: topic.peers };
@@ -434,13 +433,6 @@
       const replyBtn = `<button class="btn small ghost" data-action="reply" data-value="${a.id}" aria-expanded="${replyTo === a.id}">Trả lời${a.replies?.length ? ` (${a.replies.length})` : ""}</button>`;
       return `<li class="answer post-comment"><small class="who"><b>${a.mine ? "Bạn" : esc(a.who)}</b>${a.mine ? "" : trustBadge(a.who)}<span class="anon">· Ẩn danh</span></small><p>${esc(answerText)}</p>${source}<div class="answer-actions">${vote}${helpful}${replyBtn}</div>${replies ? `<ul class="post-replies" role="list">${replies}</ul>` : ""}${replyForm}</li>`;
     }).join("");
-    const groupId = x.topicId || (entry && groupIdFor(entry));
-    const groupLink = groupId && groupById(groupId)
-      ? `<a class="btn small" href="#/group/${groupId}">Xem nhóm học</a>`
-      : "";
-    const postAction = x.mine
-      ? `<button class="btn small" data-action="resolve" data-id="${x.id}" ${!x.resolved && !x.answers.length ? "disabled" : ""}>${x.resolved ? "Mở lại" : "Đánh dấu đã giải quyết"}</button>`
-      : wonderButton(x);
     const fromEntry = entry ? `<p class="side-link">Ghi chú liên quan <a href="#/entry/${entry.id}">${esc(entry.title)}</a></p>` : "";
     // Người hỏi đọc xong câu trả lời → chuyển sang tự kiểm tra xem đã hiểu thật chưa.
     const bridge = x.mine && entry && x.answers.length
@@ -459,7 +451,7 @@
         ${x.body ? `<p class="body-text">${esc(x.body)}</p>` : ""}
         ${x.image ? `<figure class="photo"><img src="${esc(x.image)}" alt="Ảnh đính kèm câu hỏi"></figure>` : ""}
         ${fromEntry}
-        <footer class="post-actions"><small>${wonderOf(x)} người cùng thắc mắc</small><div class="form-actions">${groupLink}${postAction}</div></footer>
+        ${x.mine ? "" : `<footer class="post-actions"><small>${wonderOf(x)} người cùng thắc mắc</small><div class="form-actions">${wonderButton(x)}</div></footer>`}
       </article>
       <section class="card pad post-discussion" aria-labelledby="post-comments">
         <h2 id="post-comments">Bình luận${x.answers.length ? ` (${x.answers.length})` : ""}</h2>
@@ -745,13 +737,6 @@
       save();
       render(false);
       toast("Đã mở lại. Chỗ này quay về “Đang tìm hiểu”.");
-    }
-    if (action === "resolve") {
-      const x = questionById(id);
-      x.resolved = !x.resolved;
-      save();
-      render(false);
-      if (x.resolved) toast("Đã đánh dấu đã giải quyết.");
     }
     if (action === "reset" && confirm("Đặt lại dữ liệu mẫu để bắt đầu demo mới?")) {
       state = seedState();
