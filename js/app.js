@@ -51,7 +51,7 @@
   }
 
   function seedState() {
-    const seeded = { seq: 1, softAdded: true, subjects: ["net", "ml", "web", "soft"].map((id) => ({ id, name: SUBJECTS[id] })), entries: [], questions: [], events: [] };
+    const seeded = { seq: 1, subjects: ["net", "ml", "web"].map((id) => ({ id, name: SUBJECTS[id] })), entries: [], questions: [], events: [] };
     state = seeded;
     const now = Date.now();
     const thisWeek = weekStart(now);
@@ -109,10 +109,10 @@
     storage.write(state);
   }
 
-  // Trình duyệt đã mở app trước khi có môn Kỹ năng mềm: thêm đúng một lần, người dùng xóa thì không thêm lại.
-  if (!state.softAdded) {
-    if (!state.subjects.some((x) => x.id === "soft")) state.subjects.push({ id: "soft", name: SUBJECTS.soft });
-    state.softAdded = true;
+  // Bản trước tự thêm sẵn môn Kỹ năng mềm: gỡ đúng một lần nếu chưa có ghi chú nào. Người dùng tự thêm lại thì giữ.
+  if (state.softAdded) {
+    if (!state.entries.some((e) => e.subject === "soft")) state.subjects = state.subjects.filter((x) => x.id !== "soft");
+    delete state.softAdded;
     storage.write(state);
   }
 
